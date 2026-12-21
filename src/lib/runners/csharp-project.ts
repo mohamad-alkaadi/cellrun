@@ -1,8 +1,17 @@
-/** Minimal SDK-style project: no packages, no network, no app host, quiet warnings. */
-export const CSPROJ = `<Project Sdk="Microsoft.NET.Sdk">
+/**
+ * Minimal SDK-style project: no packages, no network, no app host, quiet warnings.
+ * LangVersion is left at its default so each SDK pairs the TFM with its own C# version.
+ * @param tfm - Target framework such as "net12.0"; defaults to the SDK's bundled one.
+ * @returns The main.csproj text.
+ */
+export function buildCsproj(tfm?: string): string {
+  return CSPROJ_TEMPLATE.replace("__TFM__", tfm ?? "net$(BundledNETCoreAppTargetFrameworkVersion)");
+}
+
+const CSPROJ_TEMPLATE = `<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework>
+    <TargetFramework>__TFM__</TargetFramework>
     <AssemblyName>main</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>disable</Nullable>

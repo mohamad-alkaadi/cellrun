@@ -3,12 +3,22 @@ import { join } from "node:path";
 import { RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
 import { buildJsSource } from "./js-source";
 import { spawnLimited, withTempDir } from "./sandbox";
+import { detectNodeVersion } from "./toolchain";
+import { stripsTypesByDefault } from "./toolchain-parse";
 import type { Language, LanguageRunner, RunResult } from "./types";
 
 const FILE_NAMES: Record<"javascript" | "typescript", string> = {
   javascript: "main.mjs",
   typescript: "main.mts",
 };
+
+/** Clear message for Node releases that cannot run .mts files without flags. */
+async function typeStrippingError(language: Language): Promise<string | undefined> {
+  if (language !== "typescript") return undefined;
+  const node = await detectNodeVersion();
+  if (!node || stripsTypesByDefault(node)) return undefined;
+  return `TypeScript cells need Node 22.18 or newer (built-in type stripping); detected Node ${node.label}.`;
+}
 
 async function execute(dir: string, file: string, source: string, startedAt: number): Promise<RunResult> {
   await writeFile(join(dir, file), source, "utf8");
@@ -27,6 +37,8 @@ export function makeNodeRunner(language: Extract<Language, "javascript" | "types
     async run({ cellsUpToN }) {
       const startedAt = Date.now();
       const source = buildJsSource(cellsUpToN);
+      const unsupported = await typeStrippingError(language);
+      if (unsupported) return toRunResult({ stdout: "", stderr: unsupported, exitCode: 1 }, source, startedAt);
       return withTempDir((dir) => execute(dir, FILE_NAMES[language], source, startedAt));
     },
   };

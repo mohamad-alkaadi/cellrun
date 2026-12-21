@@ -4,9 +4,15 @@ import { join } from "node:path";
 import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
 import { buildRustSource } from "./rust-source";
 import { spawnLimited, withTempDir } from "./sandbox";
+import { detectRustEdition } from "./toolchain";
 import type { LanguageRunner, RunResult } from "./types";
 
-const RUSTC_ARGS = ["--edition", "2021", "-A", "warnings", "-C", "debuginfo=0", "-o", "main.out", "main.rs"];
+const RUSTC_BASE_ARGS = ["-A", "warnings", "-C", "debuginfo=0", "-o", "main.out", "main.rs"];
+
+/** rustc defaults to edition 2015, so pass the newest edition the installed compiler knows. */
+function rustcArgs(edition: string | undefined): string[] {
+  return edition ? ["--edition", edition, ...RUSTC_BASE_ARGS] : RUSTC_BASE_ARGS;
+}
 
 /** rustup-managed toolchains live under the real home; HOME itself is isolated per run. */
 function rustcEnv(): Record<string, string> {
@@ -18,7 +24,8 @@ function rustcEnv(): Record<string, string> {
 
 async function compileAndRun(dir: string, source: string, startedAt: number): Promise<RunResult> {
   await writeFile(join(dir, "main.rs"), source, "utf8");
-  const compile = await spawnLimited("rustc", RUSTC_ARGS, { cwd: dir, timeoutMs: COMPILE_TIMEOUT_MS, env: rustcEnv() });
+  const edition = await detectRustEdition(rustcEnv());
+  const compile = await spawnLimited("rustc", rustcArgs(edition), { cwd: dir, timeoutMs: COMPILE_TIMEOUT_MS, env: rustcEnv() });
   const built = normalizeProc(compile, "rustc", COMPILE_TIMEOUT_MS);
   if (built.exitCode !== 0) return toRunResult(built, source, startedAt);
   const run = await spawnLimited(join(dir, "main.out"), [], { cwd: dir, timeoutMs: RUN_TIMEOUT_MS });

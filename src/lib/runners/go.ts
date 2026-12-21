@@ -4,9 +4,13 @@ import { join } from "node:path";
 import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
 import { buildGoSource } from "./go-source";
 import { spawnLimited, withTempDir } from "./sandbox";
+import { detectGoDirective } from "./toolchain";
 import type { LanguageRunner, RunResult } from "./types";
 
-const GO_MOD = "module cellrun\n\ngo 1.21\n";
+/** go.mod pinned to the installed toolchain; without a directive Go assumes 1.16, which still builds. */
+function goMod(directive: string | undefined): string {
+  return directive ? `module cellrun\n\ngo ${directive}\n` : "module cellrun\n";
+}
 
 const CACHE_NAME = `cellrun-gocache${process.getuid?.() ?? ""}`;
 
@@ -55,7 +59,7 @@ async function buildAndRun(dir: string, source: string, startedAt: number): Prom
   const mod = join(dir, "mod");
   await mkdir(mod);
   await writeFile(join(mod, "main.go"), source, "utf8");
-  await writeFile(join(mod, "go.mod"), GO_MOD, "utf8");
+  await writeFile(join(mod, "go.mod"), goMod(await detectGoDirective()), "utf8");
   const env = goEnv(dir, await ensureCacheDir(join(dir, "gocache")));
   const compile = await spawnLimited("go", ["build", "-o", "../main.out", "."], { cwd: mod, timeoutMs: COMPILE_TIMEOUT_MS, env });
   const built = normalizeProc(compile, "go", COMPILE_TIMEOUT_MS);

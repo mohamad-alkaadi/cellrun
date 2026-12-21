@@ -1,9 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { BARRIER_FILES, CSPROJ, NUGET_CONFIG, parseBuildErrors } from "./csharp-project";
+import { BARRIER_FILES, buildCsproj, NUGET_CONFIG, parseBuildErrors } from "./csharp-project";
 import { buildCSharpSource } from "./csharp-source";
 import { RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
 import { spawnLimited, withTempDir } from "./sandbox";
+import { detectDotnetTfm } from "./toolchain";
 import type { LanguageRunner, RunResult } from "./types";
 
 /** `dotnet build` needs ~8s even for hello world; stays under the route's 30s with the 5s run. */
@@ -35,7 +36,7 @@ const BUILD_ARGS = ["build", "-nologo", "-v:q", "-clp:ErrorsOnly;NoSummary", "-n
 async function writeProject(dir: string, source: string): Promise<string> {
   const proj = join(dir, "proj");
   await mkdir(proj);
-  const files: Record<string, string> = { "main.csproj": CSPROJ, "nuget.config": NUGET_CONFIG, "Program.cs": source, ...BARRIER_FILES };
+  const files: Record<string, string> = { "main.csproj": buildCsproj(await detectDotnetTfm()), "nuget.config": NUGET_CONFIG, "Program.cs": source, ...BARRIER_FILES };
   await Promise.all(Object.entries(files).map(([name, text]) => writeFile(join(proj, name), text, "utf8")));
   return proj;
 }

@@ -16,7 +16,7 @@ Go builds share a cache in `<tmpdir>/cellrun-gocache<uid>` (a cold cache needs ~
 
 Cells are merged into one `main.rs`: `use` / `extern crate` lines are deduplicated and hoisted, then `mod`, `type`, `const`, `static`,
 `struct`, `enum`, `trait`, `impl`, `fn` and `macro_rules!` items, and every remaining statement runs inside `fn main()` (unless a cell defines
-`fn main` itself). Statements without a trailing `;` get one. It is compiled with plain `rustc --edition 2021` (no Cargo, warnings silenced)
+`fn main` itself). Statements without a trailing `;` get one. It is compiled with plain `rustc` and the newest edition it supports (no Cargo, warnings silenced)
 into a per-run temp dir and executed as a separate process, so exit codes are exact (a panic is `101`). Compile limit 15 s, run limit 5 s.
 `rustc` finds a rustup toolchain through `RUSTUP_HOME` / `CARGO_HOME`, which are passed to the compile step only.
 
@@ -36,6 +36,20 @@ are separate processes (`dotnet main.dll`), so `return n;` / `Environment.Exit(n
   so hostile config files in a shared temp root (`/tmp`) are never picked up.
 - Compiler errors are reduced to `Program.cs(line,col): error CSxxxx: ...`; temp, project and SDK paths are removed.
 - Missing `dotnet` / `rustc` returns exit code `127` with a clear message.
+
+### Toolchain versions (Auto)
+
+No compiler or runtime version is pinned. Each runner adapts to what is installed, probing lazily and caching successful probes per server process (failures are retried):
+
+| Language | Auto behaviour |
+| :-- | :-- |
+| C / C++ | No `-std=` flag: the installed compiler's default standard (for example gnu23 on new GCC, gnu17 on older ones). |
+| Rust | `--edition` is the newest stable edition reported by `rustc --help` (future editions such as 2027 are picked up automatically); falls back to the `rustc` version (`>= 1.85` 2024, `>= 1.56` 2021, `>= 1.31` 2018) and omits the flag on older compilers. |
+| C# | `<TargetFramework>` is `net<major>.0` of the highest SDK in `dotnet --list-sdks`; `LangVersion` stays default so the SDK picks the matching C# version. |
+| Go | `go.mod` gets `go <major>.<minor>` from `go version` (`GOTOOLCHAIN=local`, so nothing is downloaded). |
+| JavaScript / TypeScript | Plain `node`. TypeScript needs Node 22.18+ (built-in type stripping); older Node reports a clear message with the detected version. |
+
+Auto means one setting per language. Breaking changes between standards (C17 vs C23, Rust editions) cannot all be active under one flag, so code written for an older standard may need a small change on a newer toolchain.
 
 `Ctrl+/` toggles `//` comments, which all seven languages share.
 
