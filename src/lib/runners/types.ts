@@ -1,5 +1,5 @@
-/** Languages supported by the runners (Phase 1 + Phase 2). */
-export const LANGUAGES = ["c", "cpp", "go", "javascript", "typescript"] as const;
+/** Languages supported by the runners (Phases 1–3). */
+export const LANGUAGES = ["c", "cpp", "go", "rust", "csharp", "javascript", "typescript"] as const;
 
 export type Language = (typeof LANGUAGES)[number];
 

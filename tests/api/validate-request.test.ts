@@ -17,7 +17,7 @@ describe("parseExecuteRequest", () => {
     expect(parseExecuteRequest({ ...ok, language }).ok).toBe(true);
   });
 
-  it.each(["rust", "csharp", "C", "c++", "Go", "", "bash", 1, null])("rejects language %j", (language) => {
+  it.each(["python", "kotlin", "C", "C#", "Rust", "c++", "Go", "", "bash", 1, null])("rejects language %j", (language) => {
     expect(parseExecuteRequest({ ...ok, language }).ok).toBe(false);
   });
 

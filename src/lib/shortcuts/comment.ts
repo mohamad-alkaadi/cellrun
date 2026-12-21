@@ -1,6 +1,6 @@
 import { lineRange, transformLines, type LineResult, type TextEdit } from "./text-edit";
 
-/** Line-comment marker shared by C, C++, Go, JavaScript and TypeScript. */
+/** Line-comment marker shared by C, C++, Go, Rust, C#, JavaScript and TypeScript. */
 export const LINE_COMMENT = "//";
 
 const COMMENTED = /^\s*\/\//;

@@ -15,14 +15,14 @@ describe("validateNotebook", () => {
     expect(validateNotebook(v).ok).toBe(false);
   });
 
-  it.each(["cpp", "go"])("accepts a %s notebook but still rejects rust/csharp", (language) => {
+  it.each(["cpp", "go", "rust", "csharp"])("accepts a %s notebook but still rejects unsupported languages", (language) => {
     expect(bad({ language })).toBe(true);
-    expect(bad({ language: "csharp" })).toBe(false);
+    expect(bad({ language: "kotlin" })).toBe(false);
   });
 
   it("rejects wrong version, language and extra top-level fields", () => {
     expect(bad({ version: 2 })).toBe(false);
-    expect(bad({ language: "rust" })).toBe(false);
+    expect(bad({ language: "python" })).toBe(false);
     expect(bad({ extra: 1 })).toBe(false);
     expect(validateNotebook({ version: 1, language: "c" }).ok).toBe(false);
   });

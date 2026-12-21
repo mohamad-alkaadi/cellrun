@@ -27,7 +27,7 @@ describe("handleExecute", () => {
   });
 
   it("rejects bad payloads with 400", async () => {
-    const res = await handleExecute(req({ language: "rust", cellsUpToN: ["x"] }));
+    const res = await handleExecute(req({ language: "python", cellsUpToN: ["x"] }));
     expect(res.status).toBe(400);
   });
 

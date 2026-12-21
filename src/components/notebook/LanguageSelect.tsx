@@ -6,6 +6,8 @@ const OPTIONS = [
   { value: "c", label: "C" },
   { value: "cpp", label: "C++" },
   { value: "go", label: "Go" },
+  { value: "rust", label: "Rust" },
+  { value: "csharp", label: "C#" },
   { value: "javascript", label: "JavaScript" },
   { value: "typescript", label: "TypeScript" },
 ];
