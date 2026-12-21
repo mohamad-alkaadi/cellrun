@@ -1,0 +1,34 @@
+/** Languages supported by the Phase 1 runners. */
+export const LANGUAGES = ["c", "javascript", "typescript"] as const;
+
+export type Language = (typeof LANGUAGES)[number];
+
+/** Input shared by every runner: the language and cells 1..N (code only). */
+export interface RunRequest {
+  language: Language;
+  cellsUpToN: string[];
+}
+
+/** Output shared by every runner. */
+export interface RunResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+  generatedSource: string;
+  executionTimeMs: number;
+}
+
+/** Contract every language adapter implements. */
+export interface LanguageRunner {
+  language: Language;
+  run(request: RunRequest): Promise<RunResult>;
+}
+
+/**
+ * Type guard for the language allowlist.
+ * @param value - Any untrusted value.
+ * @returns True when the value is a supported language id.
+ */
+export function isLanguage(value: unknown): value is Language {
+  return typeof value === "string" && (LANGUAGES as readonly string[]).includes(value);
+}

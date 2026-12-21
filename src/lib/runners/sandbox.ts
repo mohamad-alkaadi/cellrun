@@ -1,0 +1,93 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/** Maximum bytes kept per output stream. */
+export const MAX_OUTPUT_BYTES = 1_000_000;
+
+/** Result of one bounded child process. */
+export interface ProcResult {
+  stdout: string;
+  stderr: string;
+  exitCode: number | null;
+  timedOut: boolean;
+  missingTool: boolean;
+}
+
+interface SpawnOptions {
+  cwd: string;
+  timeoutMs: number;
+}
+
+/**
+ * Runs a callback inside a fresh temp directory that is always removed.
+ * @param fn - Callback receiving the directory path.
+ * @returns The callback's result.
+ */
+export async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {
+  const dir = await mkdtemp(join(tmpdir(), "cellrun-"));
+  try {
+    return await fn(dir);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+function buildEnv(dir: string): NodeJS.ProcessEnv {
+  return { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH ?? "/usr/bin:/bin", TMPDIR: dir, HOME: dir, LANG: "C.UTF-8" };
+}
+
+function killGroup(pid: number | undefined): void {
+  if (pid === undefined) return;
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch {
+    /* process already gone */
+  }
+}
+
+function makeCollector(onOverflow: () => void) {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  return {
+    push(chunk: Buffer) {
+      if (size >= MAX_OUTPUT_BYTES) return;
+      chunks.push(chunk.subarray(0, MAX_OUTPUT_BYTES - size));
+      size += chunk.length;
+      if (size >= MAX_OUTPUT_BYTES) onOverflow();
+    },
+    text: () => Buffer.concat(chunks).toString("utf8") + (size >= MAX_OUTPUT_BYTES ? "\n[output truncated]" : ""),
+  };
+}
+
+function startChild(command: string, args: string[], cwd: string): ChildProcess {
+  return spawn(command, args, { cwd, env: buildEnv(cwd), detached: true, stdio: ["ignore", "pipe", "pipe"] });
+}
+
+/**
+ * Spawns a program without a shell, enforcing a timeout and output cap.
+ * @param command - Executable name (never a shell string).
+ * @param args - Argument vector passed verbatim.
+ * @param options - Working directory and timeout in milliseconds.
+ * @returns Captured output and termination details.
+ */
+export function spawnLimited(command: string, args: string[], options: SpawnOptions): Promise<ProcResult> {
+  return new Promise((resolve) => {
+    const child = startChild(command, args, options.cwd);
+    const kill = () => killGroup(child.pid);
+    const out = makeCollector(kill);
+    const err = makeCollector(kill);
+    let timedOut = false;
+    const timer = setTimeout(() => ((timedOut = true), kill()), options.timeoutMs);
+    const done = (exitCode: number | null, missingTool: boolean) => {
+      clearTimeout(timer);
+      kill();
+      resolve({ stdout: out.text(), stderr: err.text(), exitCode, timedOut, missingTool });
+    };
+    child.stdout?.on("data", out.push);
+    child.stderr?.on("data", err.push);
+    child.on("error", () => done(null, true));
+    child.on("close", (code) => done(code, false));
+  });
+}

@@ -1,0 +1,41 @@
+import { CLIENT_HEADER } from "./limits";
+
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
+
+/** Hostnames allowed to call the API: local ones plus CELLRUN_ALLOWED_HOSTS (server-only, comma-separated). */
+function allowedHosts(): Set<string> {
+  const extra = (process.env.CELLRUN_ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase());
+  return new Set([...LOCAL_HOSTS, ...extra.filter(Boolean)]);
+}
+
+function hostnameOf(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    return new URL(value.includes("://") ? value : `http://${value}`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+function isLocal(hostname: string | null): boolean {
+  return hostname !== null && allowedHosts().has(hostname);
+}
+
+/**
+ * Ensures a request comes from a page served by this app only (local hosts by default;
+ * deployments must opt in explicitly via CELLRUN_ALLOWED_HOSTS).
+ * Checks Host (anti DNS-rebinding), Origin, Fetch-Metadata, content type and
+ * the custom client header.
+ * @param headers - Request headers.
+ * @returns A short reason when the request must be rejected, otherwise null.
+ */
+export function checkLocalRequest(headers: Headers): string | null {
+  if (!isLocal(hostnameOf(headers.get("host")))) return "Host not allowed.";
+  const origin = headers.get("origin");
+  if (origin && !isLocal(hostnameOf(origin))) return "Origin not allowed.";
+  const site = headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return "Cross-site requests are not allowed.";
+  if (!headers.get("content-type")?.startsWith("application/json")) return "Content-Type must be JSON.";
+  if (headers.get(CLIENT_HEADER) !== "1") return "Missing client header.";
+  return null;
+}
