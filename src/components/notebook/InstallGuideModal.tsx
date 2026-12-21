@@ -36,7 +36,7 @@ export default function InstallGuideModal() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">Toolchains ({missing.length} missing)</h2>
           <div className="flex gap-2">
-            <Button disabled={rechecking} onClick={() => void recheck()}>
+            <Button aria-disabled={rechecking} onClick={() => !rechecking && void recheck()}>
               {rechecking ? "Checking…" : "Re-check toolchains"}
             </Button>
             <Button onClick={closeGuide}>Close</Button>

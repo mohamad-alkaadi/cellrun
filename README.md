@@ -69,6 +69,19 @@ Auto means one setting per language. Breaking changes between standards (C17 vs 
 
 `Ctrl+/` toggles `//` comments, which all eight languages share.
 
+## End-to-end tests (Playwright)
+
+`tests/e2e/` drives a real Chromium against the real server: all 8 languages, every Colab keyboard shortcut, the toolchain install guide and a responsive-overflow check. Any `console.error` or `pageerror` fails a test.
+
+```bash
+npx playwright install chromium   # once
+npm run build
+npm run test:e2e                  # starts `next start` on port 3100, runs serially (workers: 1)
+E2E_DEV=1 npx playwright test     # dev-CSP smoke check against `next dev` (port 3101): zero console errors
+```
+
+The language tests compile and run code, so they need every toolchain installed (about 2 minutes). Reports go to `playwright-report/` (git-ignored). `npm test` (Vitest) does not run them.
+
 ## Deploying to Vercel
 
 The app builds with zero config (`next build`), so importing the repo into Vercel works as-is.
