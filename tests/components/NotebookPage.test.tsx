@@ -71,10 +71,10 @@ describe("NotebookPage", () => {
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["https://a.com/"]);
   });
 
-  it("changes the language and offers only the three allowed options", async () => {
+  it("changes the language and offers only the allowed options", async () => {
     setup();
     const select = screen.getByLabelText("Language");
-    expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["C", "JavaScript", "TypeScript"]);
+    expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["C", "C++", "Go", "JavaScript", "TypeScript"]);
     await userEvent.selectOptions(select, "typescript");
     expect(select).toHaveValue("typescript");
   });

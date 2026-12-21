@@ -15,6 +15,11 @@ describe("validateNotebook", () => {
     expect(validateNotebook(v).ok).toBe(false);
   });
 
+  it.each(["cpp", "go"])("accepts a %s notebook but still rejects rust/csharp", (language) => {
+    expect(bad({ language })).toBe(true);
+    expect(bad({ language: "csharp" })).toBe(false);
+  });
+
   it("rejects wrong version, language and extra top-level fields", () => {
     expect(bad({ version: 2 })).toBe(false);
     expect(bad({ language: "rust" })).toBe(false);

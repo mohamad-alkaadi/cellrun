@@ -4,6 +4,8 @@ import { isLanguage } from "@/lib/runners/types";
 
 const OPTIONS = [
   { value: "c", label: "C" },
+  { value: "cpp", label: "C++" },
+  { value: "go", label: "Go" },
   { value: "javascript", label: "JavaScript" },
   { value: "typescript", label: "TypeScript" },
 ];

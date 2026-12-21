@@ -18,6 +18,8 @@ export interface ProcResult {
 interface SpawnOptions {
   cwd: string;
   timeoutMs: number;
+  /** Extra environment variables layered over the minimal base env. */
+  env?: Record<string, string>;
 }
 
 /**
@@ -30,12 +32,13 @@ export async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T
   try {
     return await fn(dir);
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   }
 }
 
-function buildEnv(dir: string): NodeJS.ProcessEnv {
-  return { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH ?? "/usr/bin:/bin", TMPDIR: dir, HOME: dir, LANG: "C.UTF-8" };
+function buildEnv(dir: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+  const base = { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH ?? "/usr/bin:/bin", TMPDIR: dir, HOME: dir, LANG: "C.UTF-8" };
+  return { ...base, ...extra };
 }
 
 function killGroup(pid: number | undefined): void {
@@ -61,8 +64,9 @@ function makeCollector(onOverflow: () => void) {
   };
 }
 
-function startChild(command: string, args: string[], cwd: string): ChildProcess {
-  return spawn(command, args, { cwd, env: buildEnv(cwd), detached: true, stdio: ["ignore", "pipe", "pipe"] });
+function startChild(command: string, args: string[], options: SpawnOptions): ChildProcess {
+  const { cwd, env } = options;
+  return spawn(command, args, { cwd, env: buildEnv(cwd, env), detached: true, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 /**
@@ -74,7 +78,7 @@ function startChild(command: string, args: string[], cwd: string): ChildProcess 
  */
 export function spawnLimited(command: string, args: string[], options: SpawnOptions): Promise<ProcResult> {
   return new Promise((resolve) => {
-    const child = startChild(command, args, options.cwd);
+    const child = startChild(command, args, options);
     const kill = () => killGroup(child.pid);
     const out = makeCollector(kill);
     const err = makeCollector(kill);

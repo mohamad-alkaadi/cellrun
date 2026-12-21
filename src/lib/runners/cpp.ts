@@ -1,0 +1,29 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { buildCppSource } from "./cpp-source";
+import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
+import { spawnLimited, withTempDir } from "./sandbox";
+import type { LanguageRunner, RunResult } from "./types";
+
+async function compileAndRun(dir: string, source: string, startedAt: number): Promise<RunResult> {
+  await writeFile(join(dir, "main.cpp"), source, "utf8");
+  const compile = await spawnLimited("g++", ["-O0", "main.cpp", "-o", "main.out"], {
+    cwd: dir,
+    timeoutMs: COMPILE_TIMEOUT_MS,
+  });
+  const built = normalizeProc(compile, "g++", COMPILE_TIMEOUT_MS);
+  if (built.exitCode !== 0) return toRunResult(built, source, startedAt);
+  const run = await spawnLimited(join(dir, "main.out"), [], { cwd: dir, timeoutMs: RUN_TIMEOUT_MS });
+  const ran = normalizeProc(run, "main.out", RUN_TIMEOUT_MS);
+  return toRunResult({ ...ran, stderr: [built.stderr, ran.stderr].filter(Boolean).join("\n") }, source, startedAt);
+}
+
+/** Runner that rebuilds cells 1..N with g++ -O0 on every run. */
+export const cppRunner: LanguageRunner = {
+  language: "cpp",
+  async run({ cellsUpToN }) {
+    const startedAt = Date.now();
+    const source = buildCppSource(cellsUpToN);
+    return withTempDir((dir) => compileAndRun(dir, source, startedAt));
+  },
+};

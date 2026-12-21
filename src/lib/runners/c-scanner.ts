@@ -9,6 +9,20 @@ export interface CItem {
   text: string;
 }
 
+/** Language-specific rules that let one scanner serve C and C++. */
+export interface CDialect {
+  typeHead: RegExp;
+  funcHead: RegExp;
+  /** Rewrites a head before matching, e.g. strips `template<...>`. */
+  normalize?: (head: string) => string;
+  /** Heads whose closing brace ends the item without a `;` (namespaces). */
+  braceOnly?: RegExp;
+  /** Returns a kind for items that need no brace analysis (`using ...;`). */
+  preClassify?: (code: string) => CItemKind | null;
+  /** Extra check for brace-less prototypes; `literal` is true if the item had strings/comments. */
+  protoOk?: (proto: string, literal: boolean) => boolean;
+}
+
 const CONTROL = "if|for|while|switch|do|else|return|sizeof|case|goto";
 const FUNC_HEAD = new RegExp(
   `^\\s*(?!(?:${CONTROL})\\b)(?:[A-Za-z_]\\w*[\\s*]+)+[A-Za-z_]\\w*\\s*\\([^=]*\\)\\s*$`,
@@ -26,17 +40,22 @@ function directiveEnd(mask: string, i: number): number {
   return mask.length;
 }
 
-function continuesAfterBrace(mask: string, head: string, close: number): number {
+/** Dialect used for plain C. */
+export const C_DIALECT: CDialect = { typeHead: TYPE_HEAD, funcHead: FUNC_HEAD };
+
+function continuesAfterBrace(mask: string, rawHead: string, close: number, d: CDialect): number {
+  const head = d.normalize ? d.normalize(rawHead) : rawHead;
+  if (d.braceOnly?.test(head)) return close + 1;
   const rest = mask.slice(close + 1);
   const k = close + 1 + (rest.length - rest.trimStart().length);
   if (mask[k] === ";") return k + 1;
   const word = /^[A-Za-z_]\w*/.exec(mask.slice(k))?.[0];
-  const typeLike = TYPE_HEAD.test(head) || head.includes("=");
-  const keep = typeLike || word === "else" || (word === "while" && /^\s*do\b/.test(head));
+  const typeLike = d.typeHead.test(head) || head.includes("=");
+  const keep = typeLike || word === "else" || word === "catch" || (word === "while" && /^\s*do\b/.test(head));
   return keep ? -1 : close + 1;
 }
 
-function itemEnd(mask: string, start: number): number {
+function itemEnd(mask: string, start: number, d: CDialect): number {
   let depth = 0;
   let head = "";
   for (let j = start; j < mask.length; j++) {
@@ -47,22 +66,52 @@ function itemEnd(mask: string, start: number): number {
     if (c === ";" && depth <= 0) return j + 1;
     if (c !== "}") continue;
     depth--;
-    const end = depth === 0 ? continuesAfterBrace(mask, head, j) : -1;
+    const end = depth === 0 ? continuesAfterBrace(mask, head, j, d) : -1;
     if (end !== -1) return end;
   }
   return mask.length;
 }
 
-function classify(code: string): CItemKind {
+function classifyPlain(code: string, literal: boolean, d: CDialect): CItemKind {
   const brace = code.indexOf("{");
   if (/^\s*typedef\b/.test(code)) return "type";
   if (brace === -1) {
     const proto = code.trim().replace(/;$/, "");
-    return code.trim().endsWith(";") && FUNC_HEAD.test(proto) ? "function" : "body";
+    const isProto = code.trim().endsWith(";") && d.funcHead.test(proto);
+    return isProto && (d.protoOk?.(proto, literal) ?? true) ? "function" : "body";
   }
   const head = code.slice(0, brace);
-  if (TYPE_HEAD.test(head)) return "type";
-  return FUNC_HEAD.test(head) ? "function" : "body";
+  if (d.typeHead.test(head)) return "type";
+  return d.funcHead.test(head) ? "function" : "body";
+}
+
+function classify(code: string, raw: string, d: CDialect): CItemKind {
+  const pre = d.preClassify?.(code);
+  if (pre) return pre;
+  const text = d.normalize ? d.normalize(code) : code;
+  const kind = classifyPlain(text, raw !== code, d);
+  return kind === "body" && text !== code ? "type" : kind;
+}
+
+/**
+ * Splits C-family source into classified top-level items.
+ * @param src - Raw cell source.
+ * @param dialect - Language rules (C by default).
+ * @returns Items in source order; comments between items are dropped.
+ */
+export function scanWith(src: string, dialect: CDialect): CItem[] {
+  const mask = maskSource(src);
+  const items: CItem[] = [];
+  let i = 0;
+  while (i < mask.length) {
+    if (/\s/.test(mask[i])) { i++; continue; }
+    const directive = mask[i] === "#";
+    const end = directive ? directiveEnd(mask, i) : itemEnd(mask, i, dialect);
+    const kind = directive ? "directive" : classify(mask.slice(i, end), src.slice(i, end), dialect);
+    items.push({ kind, text: src.slice(i, end).trim() });
+    i = Math.max(end, i + 1);
+  }
+  return items;
 }
 
 /**
@@ -71,16 +120,5 @@ function classify(code: string): CItemKind {
  * @returns Items in source order; comments between items are dropped.
  */
 export function scanC(src: string): CItem[] {
-  const mask = maskSource(src);
-  const items: CItem[] = [];
-  let i = 0;
-  while (i < mask.length) {
-    if (/\s/.test(mask[i])) { i++; continue; }
-    const directive = mask[i] === "#";
-    const end = directive ? directiveEnd(mask, i) : itemEnd(mask, i);
-    const text = src.slice(i, end).trim();
-    items.push({ kind: directive ? "directive" : classify(mask.slice(i, end)), text });
-    i = Math.max(end, i + 1);
-  }
-  return items;
+  return scanWith(src, C_DIALECT);
 }
