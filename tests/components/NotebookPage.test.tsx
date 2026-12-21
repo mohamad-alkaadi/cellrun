@@ -77,7 +77,7 @@ describe("NotebookPage", () => {
   it("changes the language and offers only the allowed options", async () => {
     setup();
     const select = screen.getByLabelText("Language");
-    expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["C", "C++", "Go", "Rust", "C#", "JavaScript", "TypeScript"]);
+    expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["C", "C++", "Go", "Rust", "C#", "Java", "JavaScript", "TypeScript"]);
     await userEvent.selectOptions(select, "typescript");
     expect(select).toHaveValue("typescript");
   });

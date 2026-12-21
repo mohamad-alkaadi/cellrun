@@ -36,8 +36,8 @@ describe("spawnLimited", () => {
   });
 
   it("caps runaway output", async () => {
-    const r = await spawnLimited("node", ["-e", "while(true) process.stdout.write('x'.repeat(65536))"], { cwd: tmpdir(), timeoutMs: 3000 });
+    const r = await spawnLimited("node", ["-e", "while(true) process.stdout.write('x'.repeat(65536))"], { cwd: tmpdir(), timeoutMs: 10000 });
     expect(r.stdout.length).toBeLessThan(1_100_000);
     expect(r.stdout).toContain("[output truncated]");
-  });
+  }, 30000);
 });

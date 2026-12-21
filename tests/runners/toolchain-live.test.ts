@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { getRunner } from "@/lib/runners";
 import type { Language } from "@/lib/runners/types";
-import { editionFromRustHelp, goDirectiveFromVersion, tfmFromSdkList } from "@/lib/runners/toolchain-parse";
+import { editionFromRustHelp, goDirectiveFromVersion, parseJdkVersion, tfmFromSdkList } from "@/lib/runners/toolchain-parse";
 
 const out = (cmd: string, args: string[]) => {
   const r = spawnSync(cmd, args, { encoding: "utf8" });
@@ -13,6 +13,7 @@ const run = (language: Language, ...cells: string[]) => getRunner(language).run(
 const rustHelp = out("rustc", ["--help"]);
 const rustEdition = rustHelp ? Number(editionFromRustHelp(rustHelp) ?? 0) : 0;
 const goVersion = goDirectiveFromVersion(out("go", ["version"]) ?? "");
+const jdkMajor = parseJdkVersion(out("javac", ["-version"]) ?? "")?.major;
 const dotnetTfm = tfmFromSdkList(out("dotnet", ["--list-sdks"]) ?? "");
 
 describe("live runners with auto-detected toolchains", () => {
@@ -39,6 +40,11 @@ describe("live runners with auto-detected toolchains", () => {
   it.runIf(dotnetTfm !== undefined)("C# targets the highest installed SDK", async () => {
     const r = await run("csharp", "Console.WriteLine(Environment.Version.Major);");
     expect(r.stdout.trim()).toBe(dotnetTfm!.replace(/^net(\d+)\..*/, "$1"));
+  });
+
+  it.runIf(jdkMajor !== undefined)("Java runs on the installed JDK's default language level", async () => {
+    const r = await run("java", "System.out.println(Runtime.version().feature());");
+    expect(r.stdout.trim()).toBe(String(jdkMajor));
   });
 
   it("JavaScript and TypeScript run on the installed node", async () => {

@@ -21,6 +21,16 @@ function isLocal(hostname: string | null): boolean {
   return hostname !== null && allowedHosts().has(hostname);
 }
 
+/** Host, Origin, Fetch-Metadata and client-header checks shared by every API route. */
+function checkOrigin(headers: Headers): string | null {
+  if (!isLocal(hostnameOf(headers.get("host")))) return "Host not allowed.";
+  const origin = headers.get("origin");
+  if (origin && !isLocal(hostnameOf(origin))) return "Origin not allowed.";
+  const site = headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return "Cross-site requests are not allowed.";
+  return null;
+}
+
 /**
  * Ensures a request comes from a page served by this app only (local hosts by default;
  * deployments must opt in explicitly via CELLRUN_ALLOWED_HOSTS).
@@ -30,12 +40,20 @@ function isLocal(hostname: string | null): boolean {
  * @returns A short reason when the request must be rejected, otherwise null.
  */
 export function checkLocalRequest(headers: Headers): string | null {
-  if (!isLocal(hostnameOf(headers.get("host")))) return "Host not allowed.";
-  const origin = headers.get("origin");
-  if (origin && !isLocal(hostnameOf(origin))) return "Origin not allowed.";
-  const site = headers.get("sec-fetch-site");
-  if (site && site !== "same-origin" && site !== "none") return "Cross-site requests are not allowed.";
+  const denied = checkOrigin(headers);
+  if (denied) return denied;
   if (!headers.get("content-type")?.startsWith("application/json")) return "Content-Type must be JSON.";
   if (headers.get(CLIENT_HEADER) !== "1") return "Missing client header.";
   return null;
+}
+
+/**
+ * Same guard for body-less GET routes: no content type, but the client header is still required.
+ * @param headers - Request headers.
+ * @returns A short reason when the request must be rejected, otherwise null.
+ */
+export function checkLocalGet(headers: Headers): string | null {
+  const denied = checkOrigin(headers);
+  if (denied) return denied;
+  return headers.get(CLIENT_HEADER) === "1" ? null : "Missing client header.";
 }

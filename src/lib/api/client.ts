@@ -1,4 +1,5 @@
-import type { Language, RunResult } from "../runners/types";
+import type { LanguageAvailability } from "../runners/availability-types";
+import { isLanguage, type Language, type RunResult } from "../runners/types";
 import { CLIENT_HEADER } from "./limits";
 
 function isRunResult(value: unknown): value is RunResult {
@@ -9,6 +10,11 @@ function isRunResult(value: unknown): value is RunResult {
     typeof v.exitCode === "number" && typeof v.generatedSource === "string" &&
     typeof v.executionTimeMs === "number"
   );
+}
+
+function isAvailability(value: unknown): value is LanguageAvailability {
+  const v = value as Record<string, unknown> | null;
+  return typeof v === "object" && v !== null && isLanguage(v.language) && typeof v.available === "boolean";
 }
 
 /**
@@ -29,4 +35,22 @@ export async function executeCells(language: Language, cellsUpToN: string[]): Pr
   if (!response.ok) throw new Error((data as { error?: string } | null)?.error ?? "Request failed.");
   if (!isRunResult(data)) throw new Error("Unexpected response from runner.");
   return data;
+}
+
+/**
+ * Fetches which languages are installed.
+ * @param refresh - Ask the server to re-probe instead of using its cache.
+ * @returns Validated availability entries.
+ * @throws Error with a user-safe message when the request fails.
+ */
+export async function fetchToolchains(refresh: boolean): Promise<LanguageAvailability[]> {
+  const response = await fetch(`/api/toolchains${refresh ? "?refresh=1" : ""}`, {
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { [CLIENT_HEADER]: "1" },
+  });
+  const data: unknown = await response.json().catch(() => null);
+  const list = (data as { languages?: unknown } | null)?.languages;
+  if (!response.ok || !Array.isArray(list)) throw new Error("Could not check toolchains.");
+  return list.filter(isAvailability);
 }

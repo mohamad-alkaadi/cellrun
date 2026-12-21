@@ -13,7 +13,7 @@ describe("parseExecuteRequest", () => {
     expect(parseExecuteRequest(body).ok).toBe(false);
   });
 
-  it.each(["c", "cpp", "go", "javascript", "typescript"])("accepts language %s", (language) => {
+  it.each(["c", "cpp", "go", "java", "javascript", "typescript"])("accepts language %s", (language) => {
     expect(parseExecuteRequest({ ...ok, language }).ok).toBe(true);
   });
 

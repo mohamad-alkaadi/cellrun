@@ -26,8 +26,8 @@ interface NotebookContextValue {
 const NotebookContext = createContext<NotebookContextValue | null>(null);
 
 /** Provides notebook cells, active language and save/load actions. */
-export function NotebookProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>("c");
+export function NotebookProvider({ children, initialLanguage = "c" }: { children: ReactNode; initialLanguage?: Language }) {
+  const [language, setLanguage] = useState<Language>(initialLanguage);
   const [cells, setCells] = useState<Cell[]>(() => [createInitialCell()]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<DeletedCell[]>([]);

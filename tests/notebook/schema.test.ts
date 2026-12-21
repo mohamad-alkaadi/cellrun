@@ -15,7 +15,7 @@ describe("validateNotebook", () => {
     expect(validateNotebook(v).ok).toBe(false);
   });
 
-  it.each(["cpp", "go", "rust", "csharp"])("accepts a %s notebook but still rejects unsupported languages", (language) => {
+  it.each(["cpp", "go", "rust", "csharp", "java"])("accepts a %s notebook but still rejects unsupported languages", (language) => {
     expect(bad({ language })).toBe(true);
     expect(bad({ language: "kotlin" })).toBe(false);
   });

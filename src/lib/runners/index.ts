@@ -2,6 +2,7 @@ import { cRunner } from "./c";
 import { cppRunner } from "./cpp";
 import { goRunner } from "./go";
 import { csharpRunner } from "./csharp";
+import { javaRunner } from "./java";
 import { makeNodeRunner } from "./javascript";
 import { rustRunner } from "./rust";
 import type { Language, LanguageRunner } from "./types";
@@ -12,6 +13,7 @@ const RUNNERS: Record<Language, LanguageRunner> = {
   go: goRunner,
   rust: rustRunner,
   csharp: csharpRunner,
+  java: javaRunner,
   javascript: makeNodeRunner("javascript"),
   typescript: makeNodeRunner("typescript"),
 };

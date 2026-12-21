@@ -80,3 +80,16 @@ export function stripsTypesByDefault(node: { major: number; minor: number }): bo
   if (node.major >= 24) return true;
   return (node.major === 23 && node.minor >= 6) || (node.major === 22 && node.minor >= 18);
 }
+
+/**
+ * Reads the JDK version from `javac -version` (`javac 25.0.5.1`) or `java -version`
+ * (`openjdk version "25.0.5.1" 2026-11-17`, `java version "1.8.0_392"`). No version is pinned.
+ * @param text - Output of either command.
+ * @returns Major number and a path-free label, or undefined when unparsable.
+ */
+export function parseJdkVersion(text: string): { major: number; label: string } | undefined {
+  const m = /(?:javac\s+|version\s+")(\d+(?:[._]\d+)*(?:-[\w.]+)?)/.exec(text);
+  if (!m) return undefined;
+  const parts = m[1].replace(/-.*/, "").split(/[._]/).map(Number);
+  return { major: parts[0] === 1 && parts.length > 1 ? parts[1] : parts[0], label: m[1] };
+}

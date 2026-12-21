@@ -3,6 +3,7 @@ import {
   editionFromRustHelp,
   editionFromRustVersion,
   goDirectiveFromVersion,
+  parseJdkVersion,
   parseNodeVersion,
   tfmFromSdkList,
 } from "./toolchain-parse";
@@ -20,7 +21,7 @@ function fillDir(env: Record<string, string>, dir: string): Record<string, strin
   return Object.fromEntries(Object.entries(env).map(([k, v]) => [k, v.split("{dir}").join(dir)]));
 }
 
-async function runProbe(command: string, args: string[], env: Record<string, string>): Promise<string | undefined> {
+export async function runProbe(command: string, args: string[], env: Record<string, string>): Promise<string | undefined> {
   const probe = (dir: string) => spawnLimited(command, args, { cwd: dir, timeoutMs: PROBE_TIMEOUT_MS, env: fillDir(env, dir) });
   const proc = await withTempDir(probe);
   if (proc.missingTool || proc.timedOut || proc.exitCode !== 0) return undefined;
@@ -89,5 +90,18 @@ export function detectNodeVersion() {
   return cachedProbe("node-version", async () => {
     const out = await runProbe("node", ["--version"], {});
     return out ? parseNodeVersion(out) : undefined;
+  });
+}
+
+/**
+ * Version of the installed JDK compiler or launcher, used only for clear messages.
+ * @param tool - `javac` or `java`.
+ * @returns Major number and label, or undefined when the tool is missing or unparsable.
+ */
+export function detectJdkVersion(tool: "javac" | "java") {
+  return cachedProbe(`jdk-${tool}`, async () => {
+    const flag = tool === "javac" ? "-J-XX:-UsePerfData" : "-XX:-UsePerfData";
+    const out = await runProbe(tool, [flag, "-version"], {});
+    return out ? parseJdkVersion(out) : undefined;
   });
 }

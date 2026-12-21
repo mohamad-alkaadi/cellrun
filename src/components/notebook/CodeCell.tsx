@@ -10,7 +10,7 @@ import OutputPanel from "./OutputPanel";
 /** Editable code cell with a Run button; keyboard shortcuts come from the shortcut context. */
 export default function CodeCell({ cell }: { cell: Cell }) {
   const { editCell } = useNotebook();
-  const { runCell, busyId } = useExecution();
+  const { runCell, busyId, canRun } = useExecution();
   const { editorRef, onEditorKeyDown } = useShortcuts();
 
   return (
@@ -23,7 +23,7 @@ export default function CodeCell({ cell }: { cell: Cell }) {
         onKeyDown={onEditorKeyDown}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="primary" disabled={busyId !== null} onClick={() => void runCell(cell.id)}>
+        <Button variant="primary" disabled={busyId !== null || !canRun} onClick={() => void runCell(cell.id)}>
           Run
         </Button>
         <CellControls cellId={cell.id} />

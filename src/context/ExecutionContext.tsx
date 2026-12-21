@@ -4,11 +4,14 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { isSuccess, runCellById } from "@/lib/api/run-cell";
 import type { CellOutput } from "@/lib/notebook/types";
 import { codeIdsInScope } from "@/lib/shortcuts/run-range";
+import { missingMessage } from "@/lib/toolchains/status";
 import { useNotebook } from "./NotebookContext";
+import { useToolchains } from "./ToolchainContext";
 
 interface ExecutionContextValue {
   outputs: Record<string, CellOutput>;
   busyId: string | null;
+  canRun: boolean;
   showSource: boolean;
   runCell: (id: string) => Promise<boolean>;
   hiddenOutputs: Record<string, boolean>;
@@ -26,6 +29,7 @@ const ExecutionContext = createContext<ExecutionContextValue | null>(null);
 /** Provides cell execution, stored outputs and the generated-source toggle. */
 export function ExecutionProvider({ children }: { children: ReactNode }) {
   const { language, cells, addCell } = useNotebook();
+  const { isAvailable } = useToolchains();
   const [outputs, setOutputs] = useState<Record<string, CellOutput>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showSource, setShowSource] = useState(false);
@@ -33,6 +37,10 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
 
   const runCell = async (id: string): Promise<boolean> => {
     if (busyId) return false;
+    if (!isAvailable(language)) {
+      setOutputs((prev) => ({ ...prev, [id]: { error: missingMessage(language) } }));
+      return false;
+    }
     setBusyId(id);
     const output = await runCellById(language, cells, id);
     setOutputs((prev) => ({ ...prev, [id]: output }));
@@ -58,7 +66,7 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
   const clearOutputs = () => setOutputs({});
 
   const value = {
-    outputs, busyId, showSource, hiddenOutputs, runCell, runAll, runBefore, runAfter,
+    outputs, busyId, canRun: isAvailable(language), showSource, hiddenOutputs, runCell, runAll, runBefore, runAfter,
     runAndInsertBelow, toggleOutput, toggleSource, clearOutputs,
   };
   return <ExecutionContext.Provider value={value}>{children}</ExecutionContext.Provider>;

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as sandbox from "@/lib/runners/sandbox";
-import { detectDotnetTfm, detectGoDirective, detectNodeVersion, detectRustEdition, resetToolchainCache } from "@/lib/runners/toolchain";
+import { detectDotnetTfm, detectGoDirective, detectJdkVersion, detectNodeVersion, detectRustEdition, resetToolchainCache } from "@/lib/runners/toolchain";
 import {
   editionFromRustHelp,
   editionFromRustVersion,
   goDirectiveFromVersion,
+  parseJdkVersion,
   parseNodeVersion,
   safeVersionLabel,
   stripsTypesByDefault,
@@ -67,6 +68,18 @@ describe("go, dotnet and node parsing", () => {
   });
 });
 
+describe("jdk version parsing", () => {
+  it("reads javac and java output across old, current and future JDKs", () => {
+    expect(parseJdkVersion("javac 25.0.5.1")).toEqual({ major: 25, label: "25.0.5.1" });
+    expect(parseJdkVersion('openjdk version "25.0.5.1" 2026-11-17\nOpenJDK Runtime')).toEqual({ major: 25, label: "25.0.5.1" });
+    expect(parseJdkVersion("javac 31")).toEqual({ major: 31, label: "31" });
+    expect(parseJdkVersion('openjdk version "26-ea" 2027-03-17')).toEqual({ major: 26, label: "26-ea" });
+    expect(parseJdkVersion('java version "1.8.0_392"')).toEqual({ major: 8, label: "1.8.0_392" });
+    expect(parseJdkVersion("javac 1.8.0_392")).toEqual({ major: 8, label: "1.8.0_392" });
+    expect(parseJdkVersion("nothing")).toBeUndefined();
+  });
+});
+
 describe("cached probes", () => {
   const spawn = vi.spyOn(sandbox, "spawnLimited");
   const reply = (stdout: string, extra = {}) =>
@@ -98,6 +111,17 @@ describe("cached probes", () => {
     resetToolchainCache();
     spawn.mockResolvedValueOnce(reply("no edition info")).mockResolvedValueOnce(reply("rustc 1.40.0"));
     expect(await detectRustEdition({})).toBe("2018");
+  });
+
+  it("probes the JDK once per tool, caches successes and retries a missing tool", async () => {
+    spawn.mockResolvedValueOnce(reply("javac 25.0.5.1"));
+    expect(await detectJdkVersion("javac")).toMatchObject({ major: 25 });
+    expect(await detectJdkVersion("javac")).toMatchObject({ major: 25 });
+    expect(spawn).toHaveBeenCalledTimes(1);
+    spawn.mockResolvedValueOnce(reply("", { missingTool: true, exitCode: null }));
+    expect(await detectJdkVersion("java")).toBeUndefined();
+    spawn.mockResolvedValueOnce(reply('openjdk version "21.0.2"'));
+    expect(await detectJdkVersion("java")).toMatchObject({ major: 21 });
   });
 
   it("detects dotnet and node versions", async () => {
