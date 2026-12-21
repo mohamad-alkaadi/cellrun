@@ -9,6 +9,28 @@ export function createCell(type: CellType): Cell {
   return { id: crypto.randomUUID(), type, source: "" };
 }
 
+/** Fixed id of the first cell so server render and hydration agree (random ids break `data-cell-id`). */
+export const INITIAL_CELL_ID = "cell-initial";
+
+/**
+ * Creates the deterministic empty code cell a notebook starts with.
+ * @returns A new cell with a stable id.
+ */
+export function createInitialCell(): Cell {
+  return { id: INITIAL_CELL_ID, type: "code", source: "" };
+}
+
+/**
+ * Finds the index to insert after; unknown or missing ids mean "append at the end".
+ * @param cells - Current cells.
+ * @param afterId - Optional reference cell id.
+ * @returns Index of the reference cell, or the last index.
+ */
+export function insertionIndex(cells: Cell[], afterId?: string): number {
+  const index = afterId ? cells.findIndex((c) => c.id === afterId) : -1;
+  return index === -1 ? cells.length - 1 : index;
+}
+
 /**
  * Inserts a cell after the given index (or at the end).
  * @param cells - Current cells.
@@ -67,4 +89,27 @@ export function codeSourcesUpTo(cells: Cell[], id: string): string[] {
   const end = cells.findIndex((cell) => cell.id === id);
   if (end === -1) return [];
   return cells.slice(0, end + 1).filter((c) => c.type === "code").map((c) => c.source);
+}
+
+/**
+ * Changes the type of one cell, keeping its id and source.
+ * @param cells - Current cells.
+ * @param id - Target cell id.
+ * @param type - New cell type.
+ * @returns A new array.
+ */
+export function changeCellType(cells: Cell[], id: string, type: CellType): Cell[] {
+  return cells.map((cell) => (cell.id === id ? { ...cell, type } : cell));
+}
+
+/**
+ * Inserts a cell directly above the cell with the given id (appends when the id is unknown).
+ * @param cells - Current cells.
+ * @param cell - Cell to insert.
+ * @param beforeId - Id of the cell to insert above.
+ * @returns A new array.
+ */
+export function insertCellAbove(cells: Cell[], cell: Cell, beforeId: string): Cell[] {
+  const index = cells.findIndex((c) => c.id === beforeId);
+  return insertCell(cells, cell, index === -1 ? cells.length - 1 : index - 1);
 }

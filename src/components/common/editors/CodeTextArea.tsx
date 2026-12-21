@@ -1,7 +1,7 @@
-import type { TextareaHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 /** Monospace textarea used for code and Markdown source. */
-export default function CodeTextArea({ className = "", value, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export default function CodeTextArea({ className = "", value, ...rest }: ComponentProps<"textarea">) {
   const rows = Math.max(3, String(value ?? "").split("\n").length + 1);
   return (
     <textarea

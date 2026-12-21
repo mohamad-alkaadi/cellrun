@@ -3,10 +3,11 @@ import GeneratedSource from "./GeneratedSource";
 
 /** Shows stdout, stderr, exit code and timing for one cell as plain text. */
 export default function OutputPanel({ cellId }: { cellId: string }) {
-  const { outputs, busyId } = useExecution();
+  const { outputs, busyId, hiddenOutputs } = useExecution();
   const output = outputs[cellId];
   if (busyId === cellId) return <p className="text-sm text-slate-500">Running…</p>;
   if (!output) return null;
+  if (hiddenOutputs[cellId]) return <p className="text-xs text-slate-400">Output hidden (Ctrl+M O to show)</p>;
   if (output.error) return <p role="alert" className="text-sm text-red-700">{output.error}</p>;
   const result = output.result!;
   return (

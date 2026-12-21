@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+@theme {
+  --animate-chord: chord-expire 1.5s linear forwards;
+
+  @keyframes chord-expire {
+    0%,
+    99% {
+      opacity: 1;
+      visibility: visible;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+}

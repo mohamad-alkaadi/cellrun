@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { isSuccess, runCellById } from "@/lib/api/run-cell";
 import type { CellOutput } from "@/lib/notebook/types";
+import { codeIdsInScope } from "@/lib/shortcuts/run-range";
 import { useNotebook } from "./NotebookContext";
 
 interface ExecutionContextValue {
@@ -10,7 +11,12 @@ interface ExecutionContextValue {
   busyId: string | null;
   showSource: boolean;
   runCell: (id: string) => Promise<boolean>;
+  hiddenOutputs: Record<string, boolean>;
   runAll: () => Promise<void>;
+  runBefore: (id: string) => Promise<void>;
+  runAfter: (id: string) => Promise<void>;
+  runAndInsertBelow: (id: string) => string;
+  toggleOutput: (id: string) => void;
   toggleSource: () => void;
   clearOutputs: () => void;
 }
@@ -19,10 +25,11 @@ const ExecutionContext = createContext<ExecutionContextValue | null>(null);
 
 /** Provides cell execution, stored outputs and the generated-source toggle. */
 export function ExecutionProvider({ children }: { children: ReactNode }) {
-  const { language, cells } = useNotebook();
+  const { language, cells, addCell } = useNotebook();
   const [outputs, setOutputs] = useState<Record<string, CellOutput>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showSource, setShowSource] = useState(false);
+  const [hiddenOutputs, setHiddenOutputs] = useState<Record<string, boolean>>({});
 
   const runCell = async (id: string): Promise<boolean> => {
     if (busyId) return false;
@@ -33,17 +40,27 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
     return isSuccess(output);
   };
 
-  const runAll = async () => {
-    for (const cell of cells) {
-      if (cell.type !== "code") continue;
-      if (!(await runCell(cell.id))) break;
-    }
+  const runIds = async (ids: string[]) => {
+    for (const id of ids) if (!(await runCell(id))) break;
   };
+  const runAll = () => runIds(codeIdsInScope(cells, null, "all"));
+  const runBefore = (id: string) => runIds(codeIdsInScope(cells, id, "before"));
+  const runAfter = (id: string) => runIds(codeIdsInScope(cells, id, "after"));
+
+  const runAndInsertBelow = (id: string): string => {
+    const newId = addCell("code", id);
+    if (cells.find((c) => c.id === id)?.type === "code") void runCell(id);
+    return newId;
+  };
+  const toggleOutput = (id: string) => setHiddenOutputs((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const toggleSource = () => setShowSource((prev) => !prev);
   const clearOutputs = () => setOutputs({});
 
-  const value = { outputs, busyId, showSource, runCell, runAll, toggleSource, clearOutputs };
+  const value = {
+    outputs, busyId, showSource, hiddenOutputs, runCell, runAll, runBefore, runAfter,
+    runAndInsertBelow, toggleOutput, toggleSource, clearOutputs,
+  };
   return <ExecutionContext.Provider value={value}>{children}</ExecutionContext.Provider>;
 }
 

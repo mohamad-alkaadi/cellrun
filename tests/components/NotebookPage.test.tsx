@@ -6,13 +6,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import NotebookPage from "@/components/notebook/NotebookPage";
 import { ExecutionProvider } from "@/context/ExecutionContext";
 import { NotebookProvider } from "@/context/NotebookContext";
+import { ShortcutProvider } from "@/context/ShortcutContext";
 import { mockExecute } from "../helpers/fake-runner";
 
 const setup = () =>
   render(
     <NotebookProvider>
       <ExecutionProvider>
-        <NotebookPage />
+        <ShortcutProvider>
+          <NotebookPage />
+        </ShortcutProvider>
       </ExecutionProvider>
     </NotebookProvider>,
   );
