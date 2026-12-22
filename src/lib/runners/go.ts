@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
 import { buildGoSource } from "./go-source";
+import { isTrustedDir, outputName } from "./platform";
 import { spawnLimited, withTempDir } from "./sandbox";
 import { detectGoDirective } from "./toolchain";
 import type { LanguageRunner, RunResult } from "./types";
@@ -15,9 +16,7 @@ function goMod(directive: string | undefined): string {
 const CACHE_NAME = `cellrun-gocache${process.getuid?.() ?? ""}`;
 
 async function isSafeCacheDir(path: string): Promise<boolean> {
-  const info = await lstat(path);
-  const uid = process.getuid?.();
-  return info.isDirectory() && (uid === undefined || info.uid === uid) && (info.mode & 0o077) === 0;
+  return isTrustedDir(await lstat(path));
 }
 
 /**
@@ -61,11 +60,11 @@ async function buildAndRun(dir: string, source: string, startedAt: number): Prom
   await writeFile(join(mod, "main.go"), source, "utf8");
   await writeFile(join(mod, "go.mod"), goMod(await detectGoDirective()), "utf8");
   const env = goEnv(dir, await ensureCacheDir(join(dir, "gocache")));
-  const compile = await spawnLimited("go", ["build", "-o", "../main.out", "."], { cwd: mod, timeoutMs: COMPILE_TIMEOUT_MS, env });
+  const compile = await spawnLimited("go", ["build", "-o", `../${outputName()}`, "."], { cwd: mod, timeoutMs: COMPILE_TIMEOUT_MS, env });
   const built = normalizeProc(compile, "go", COMPILE_TIMEOUT_MS);
   if (built.exitCode !== 0) return toRunResult(built, source, startedAt);
-  const run = await spawnLimited(join(dir, "main.out"), [], { cwd: dir, timeoutMs: RUN_TIMEOUT_MS });
-  const ran = normalizeProc(run, "main.out", RUN_TIMEOUT_MS);
+  const run = await spawnLimited(join(dir, outputName()), [], { cwd: dir, timeoutMs: RUN_TIMEOUT_MS });
+  const ran = normalizeProc(run, outputName(), RUN_TIMEOUT_MS);
   return toRunResult({ ...ran, stderr: [built.stderr, ran.stderr].filter(Boolean).join("\n") }, source, startedAt);
 }
 

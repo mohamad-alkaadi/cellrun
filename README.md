@@ -2,15 +2,89 @@
 
 Local-first, Jupyter-style notebook runner for C, C++, Go, Rust, C#, Java, JavaScript and TypeScript.
 
+## Install & run
+
+CellRun is a **local web app with a command-line launcher** (like Jupyter): you run `cellrun`, it starts a server on `127.0.0.1` and opens your browser. No Electron, no account, nothing to deploy. Works on **Windows 10/11, macOS and Linux**.
+
+### Prerequisites
+
+- **Node.js 22.18 or newer** (`node -v`). This is also what lets TypeScript cells run (built-in type stripping). Get it from [nodejs.org](https://nodejs.org) or a version manager (nvm, fnm, Volta, Homebrew, winget).
+- **Compilers are optional.** Install only the languages you want: `gcc` (C), `g++` (C++), `go`, `rustc`, the .NET SDK `dotnet` (C#; tested with 10.0) and a JDK with `javac`/`java` (Java; tested with 25). CellRun detects what is installed automatically; missing languages are dimmed and the built-in **Install Guide** (Toolchains button) shows the commands for your OS. JavaScript and TypeScript need nothing beyond Node.
+
+### Option 1: install from source and run from anywhere
+
+```bash
+git clone <repository-url> cellrun
+cd cellrun
+npm ci
+npm run build      # builds the app and stages the standalone server in dist/standalone
+npm link           # puts the `cellrun` command on your PATH
+```
+
+Open a **new terminal** and run `cellrun` from any folder. (On Windows, npm creates `cellrun.cmd` / `cellrun.ps1` shims; on Linux/macOS the script is already executable. If `npm link` needs `sudo` on Linux, set a user-level npm prefix once instead: `npm config set prefix ~/.npm-global` and add `~/.npm-global/bin` to your PATH. Never run it as root.)
+
+```bash
+git pull && npm ci && npm run build   # update: rebuild after every pull, the link keeps pointing at this folder
+npm unlink -g cellrun                 # uninstall the command (then delete the folder if you like)
+```
+
+### Option 2: via npm (once published)
+
+CellRun is not published yet. When it is:
+
+```bash
+npm install -g cellrun      # install the `cellrun` command
+npx cellrun                 # or run it once without installing
+npm uninstall -g cellrun
+```
+
+Releases are meant to be published from GitHub Actions with npm **Trusted Publishing** (OIDC, no long-lived token) and `--provenance`, so the package on npm can be traced back to the exact commit and workflow run that built it.
+
+### Running from any directory
+
+| Command | What it does |
+| :-- | :-- |
+| `cellrun` | Starts on a free port, workspace `~/CellRun`, opens your browser |
+| `cellrun .` | Uses the **current folder** as the workspace (notebooks are saved there) |
+| `cellrun --dir ./notes` | Uses `./notes` (relative to where you typed the command) |
+| `cellrun --port 3456` | Uses a fixed port instead of an automatic one |
+| `cellrun --no-open` | Does not open a browser; just prints the URL |
+| `cellrun --help` / `--version` | Shows usage / the version |
+
+Stop it with **Ctrl+C** in the terminal, or the **Quit server** button in the top bar of the home page (only shown when started with `cellrun`). Both stop the server completely.
+
+### Optional double-click shortcuts
+
+`scripts/shortcuts/` has plain-text templates you can read, copy and edit. Nothing installs or runs them for you, and none needs admin rights or `sudo`:
+
+| File | Platform | Use |
+| :-- | :-- | :-- |
+| `cellrun.desktop` | Linux | Copy to `~/.local/share/applications/` for a menu entry |
+| `CellRun.command` | macOS | Copy anywhere, `chmod +x CellRun.command` once, double-click |
+| `start-cellrun.cmd`, `start-cellrun.ps1` | Windows | Double-click (`.cmd`) or run the PowerShell script |
+
+**App window:** in Chrome or Edge, open the CellRun page and choose *Install page as app* / *Create shortcut > Open as window* to get a chrome-less window. It still needs `cellrun` running.
+
+### What CellRun touches
+
+- Listens on **`127.0.0.1` only**, never on your network. Every API request must carry a local Host, an Origin whose host *and port* match it, same-origin Fetch-Metadata and a custom client header, and pages check the Host too (this blocks DNS rebinding and other websites, whatever port was picked).
+- **No telemetry and no external network calls.** The app loads nothing from a CDN and never contacts a server on its own.
+- Each run compiles in its **own temporary directory** with a minimal environment, which is deleted afterwards.
+- Notebooks are only written to your workspace folder (`~/CellRun` or the folder you pass), with **atomic saves** (temp file, fsync, rename) and a symlink-safe path check.
+- It **never modifies your installed compilers** or their settings; it only runs them.
+
+### Development
+
 ```bash
 npm install
 npm run dev     # http://localhost:3000
 npm test
-npm run build
+npm run build   # also stages dist/standalone (git-ignored)
 ```
 
-Requires `gcc` (C), `g++` (C++), `go` (Go), `rustc` (Rust), the .NET SDK `dotnet` (C#; tested with 10.0), a JDK with `javac` and `java` (Java; tested with 25) and Node 22.18+ (JavaScript/TypeScript) on the machine running the server.
-Go builds share a cache in `<tmpdir>/cellrun-gocache<uid>` (a cold cache needs ~5 s to compile the standard library). It is used only by the `go build` step, never by the executed program, and is only trusted if it is a real directory owned by the server user with mode 0700; otherwise a slower per-run cache is used.
+Run the built app without installing the command: `node bin/cellrun.mjs --dir ./my-notes`.
+
+Go builds share a cache in `<tmpdir>/cellrun-gocache<uid>` (a cold cache needs ~5 s to compile the standard library). It is used only by the `go build` step, never by the executed program, and is only trusted if it is a real directory (on Linux/macOS also owned by the server user with mode 0700; Windows has no mode bits); otherwise a slower per-run cache is used.
 
 ## Home launcher and workspace storage
 
@@ -96,7 +170,7 @@ Auto means one setting per language. Breaking changes between standards (C17 vs 
 ```bash
 npx playwright install chromium   # once
 npm run build
-npm run test:e2e                  # starts `next start` on port 3100, runs serially (workers: 1)
+npm run test:e2e                  # starts the standalone server (dist/standalone) on 127.0.0.1:3100, runs serially (workers: 1)
 E2E_DEV=1 npx playwright test     # dev-CSP smoke check against `next dev` (port 3101): zero console errors
 ```
 

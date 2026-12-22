@@ -15,7 +15,7 @@ export default async function Page() {
   return (
     <ToolchainProvider initial={availability}>
       <HomeProvider initial={recents}>
-        <HomePage />
+        <HomePage cli={process.env.CELLRUN_CLI === "1"} />
       </HomeProvider>
     </ToolchainProvider>
   );

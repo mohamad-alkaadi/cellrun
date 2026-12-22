@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Linux runs the whole suite (GitHub's Ubuntu image ships gcc, go, rust, .NET and a JDK); Windows and macOS run the
+      # cross-platform logic tests, which mock process.platform and need no compilers.
+      - run: npm test
+        if: matrix.os == 'ubuntu-latest'
+      - run: npx vitest run tests/api tests/cli tests/storage tests/runners/platform.test.ts tests/runners/exe-output.test.ts tests/runners/sandbox.test.ts tests/home
+        if: matrix.os != 'ubuntu-latest'
+
+  build-and-e2e:
+    name: Build, pack and Playwright smoke (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package contents (dry run, nothing is published)
+        run: npm pack --dry-run
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright smoke checks against the standalone server
+        run: npx playwright test smoke.spec.ts

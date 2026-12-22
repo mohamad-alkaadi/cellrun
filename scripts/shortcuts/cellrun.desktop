@@ -1,0 +1,9 @@
+[Desktop Entry]
+# Optional Linux launcher. Copy to ~/.local/share/applications/ (menu) or ~/Desktop/ (then right-click > Allow Launching).
+# If your desktop does not see npm's global bin folder, replace "cellrun" below with the full path printed by `command -v cellrun`.
+Type=Application
+Name=CellRun
+Comment=Local multi-language notebook runner
+Exec=cellrun
+Terminal=true
+Categories=Development;

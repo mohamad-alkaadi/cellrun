@@ -15,6 +15,10 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
+  output: "standalone",
+  // No next/image, so the native sharp binaries are never needed; dropping them keeps the bundle portable across OSes.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: { "*": ["node_modules/@img/**", "node_modules/sharp/**", "tests/**", "src/**", "playwright-report/**", "test-results/**", ".claude/**"] },
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
   async headers() {

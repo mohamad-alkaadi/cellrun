@@ -1,13 +1,12 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { LanguageAvailability } from "./availability-types";
-import { cachedProbe, resetToolchainCache, runProbe } from "./toolchain";
+import { GO_PROBE_ENV, cachedProbe, resetToolchainCache, runProbe } from "./toolchain";
 import { parseNodeVersion, safeVersionLabel, stripsTypesByDefault } from "./toolchain-parse";
 import { LANGUAGES, type Language } from "./types";
 
 const TS_NODE_NEEDED = "node 22.18+ (or 23.6+)";
 const NO_ENV: Record<string, string> = {};
-const GO_ENV = { GOTOOLCHAIN: "local", GOENV: "off", HOME: "/nonexistent" };
 const DOTNET_ENV = { DOTNET_NOLOGO: "1", DOTNET_CLI_TELEMETRY_OPTOUT: "1" };
 
 function rustEnv(): Record<string, string> {
@@ -60,7 +59,7 @@ async function single(language: Language, tool: string, run: () => Promise<strin
 const PROBES: Record<Language, () => Promise<LanguageAvailability>> = {
   c: () => single("c", "gcc", () => probeTool("gcc", ["--version"], NO_ENV)),
   cpp: () => single("cpp", "g++", () => probeTool("g++", ["--version"], NO_ENV)),
-  go: () => single("go", "go", () => probeTool("go", ["version"], GO_ENV)),
+  go: () => single("go", "go", () => probeTool("go", ["version"], GO_PROBE_ENV)),
   rust: () => single("rust", "rustc", () => probeTool("rustc", ["--version"], rustEnv())),
   csharp: () => single("csharp", "dotnet SDK", probeDotnet),
   java: probeJava,

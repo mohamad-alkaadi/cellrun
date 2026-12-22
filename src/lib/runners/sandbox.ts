@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { killProcessTree, platformEnv } from "./platform";
 
 /** Maximum bytes kept per output stream. */
 export const MAX_OUTPUT_BYTES = 1_000_000;
@@ -37,17 +38,9 @@ export async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T
 }
 
 function buildEnv(dir: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const base = { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH ?? "/usr/bin:/bin", TMPDIR: dir, HOME: dir, LANG: "C.UTF-8" };
-  return { ...base, ...extra };
-}
-
-function killGroup(pid: number | undefined): void {
-  if (pid === undefined) return;
-  try {
-    process.kill(-pid, "SIGKILL");
-  } catch {
-    /* process already gone */
-  }
+  const path = process.env.PATH ?? (process.platform === "win32" ? "" : "/usr/bin:/bin");
+  const base = { NODE_ENV: process.env.NODE_ENV, PATH: path, TMPDIR: dir, HOME: dir, LANG: "C.UTF-8" };
+  return { ...base, ...platformEnv(dir), ...extra };
 }
 
 function makeCollector(onOverflow: () => void) {
@@ -66,7 +59,8 @@ function makeCollector(onOverflow: () => void) {
 
 function startChild(command: string, args: string[], options: SpawnOptions): ChildProcess {
   const { cwd, env } = options;
-  return spawn(command, args, { cwd, env: buildEnv(cwd, env), detached: true, stdio: ["ignore", "pipe", "pipe"] });
+  const detached = process.platform !== "win32";
+  return spawn(command, args, { cwd, env: buildEnv(cwd, env), detached, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 /**
@@ -79,14 +73,14 @@ function startChild(command: string, args: string[], options: SpawnOptions): Chi
 export function spawnLimited(command: string, args: string[], options: SpawnOptions): Promise<ProcResult> {
   return new Promise((resolve) => {
     const child = startChild(command, args, options);
-    const kill = () => killGroup(child.pid);
+    const kill = () => killProcessTree(child.pid);
     const out = makeCollector(kill);
     const err = makeCollector(kill);
     let timedOut = false;
     const timer = setTimeout(() => ((timedOut = true), kill()), options.timeoutMs);
     const done = (exitCode: number | null, missingTool: boolean) => {
       clearTimeout(timer);
-      kill();
+      if (timedOut || process.platform !== "win32") kill();
       resolve({ stdout: out.text(), stderr: err.text(), exitCode, timedOut, missingTool });
     };
     child.stdout?.on("data", out.push);

@@ -17,6 +17,21 @@ function hostnameOf(value: string | null): string | null {
   }
 }
 
+function authorityOf(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    return new URL(value.includes("://") ? value : `http://${value}`).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** A browser Origin is same-origin only when its host *and port* equal the request Host (ephemeral ports included). */
+function sameAuthority(origin: string, host: string | null): boolean {
+  const originHost = authorityOf(origin);
+  return originHost !== null && originHost === authorityOf(host);
+}
+
 function isLocal(hostname: string | null): boolean {
   return hostname !== null && allowedHosts().has(hostname);
 }
@@ -26,6 +41,7 @@ function checkOrigin(headers: Headers): string | null {
   if (!isLocal(hostnameOf(headers.get("host")))) return "Host not allowed.";
   const origin = headers.get("origin");
   if (origin && !isLocal(hostnameOf(origin))) return "Origin not allowed.";
+  if (origin && !sameAuthority(origin, headers.get("host"))) return "Origin does not match Host.";
   const site = headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") return "Cross-site requests are not allowed.";
   return null;

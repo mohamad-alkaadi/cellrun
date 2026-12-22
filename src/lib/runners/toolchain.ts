@@ -1,3 +1,4 @@
+import os from "node:os";
 import { spawnLimited, withTempDir } from "./sandbox";
 import {
   editionFromRustHelp,
@@ -9,6 +10,20 @@ import {
 } from "./toolchain-parse";
 
 const PROBE_TIMEOUT_MS = 10000;
+
+/**
+ * Environment for `go version`: no toolchain download, no user config file, and every home/profile/config
+ * location points at the null device (`/dev/null` or `\\.\nul`). It exists on all platforms but nothing can be created
+ * under it, so Go can neither read a real profile nor leave `.config/go/telemetry` files behind.
+ */
+export const GO_PROBE_ENV: Record<string, string> = {
+  GOTOOLCHAIN: "local",
+  GOENV: "off",
+  HOME: os.devNull,
+  USERPROFILE: os.devNull,
+  APPDATA: os.devNull,
+  LOCALAPPDATA: os.devNull,
+};
 const cache = new Map<string, Promise<unknown>>();
 
 /** Clears every cached probe result (used by tests). */
@@ -77,7 +92,7 @@ export function detectDotnetTfm(): Promise<string | undefined> {
  */
 export function detectGoDirective(): Promise<string | undefined> {
   return cachedProbe("go-directive", async () => {
-    const out = await runProbe("go", ["version"], { GOTOOLCHAIN: "local", GOENV: "off", HOME: "/nonexistent" });
+    const out = await runProbe("go", ["version"], GO_PROBE_ENV);
     return out ? goDirectiveFromVersion(out) : undefined;
   });
 }

@@ -1,10 +1,11 @@
 import { useHome } from "@/context/HomeContext";
 import { useToolchains } from "@/context/ToolchainContext";
 import PillButton from "./PillButton";
+import QuitServerButton from "./QuitServerButton";
 import SearchBar from "./SearchBar";
 
-/** Top bar: logo, centered search, Toolchains and Shortcuts buttons. */
-export default function HomeTopBar() {
+/** Top bar: logo, centered search, Toolchains and Shortcuts buttons, plus Quit server when launched by the CLI. */
+export default function HomeTopBar({ cli = false }: { cli?: boolean }) {
   const { openShortcuts } = useHome();
   const { missing, openGuide } = useToolchains();
   const label = missing.length ? `Toolchains (${missing.length} missing)` : "Toolchains";
@@ -17,6 +18,7 @@ export default function HomeTopBar() {
       <div className="ml-auto flex flex-wrap gap-2">
         <PillButton onClick={() => openGuide(missing[0])} className={missing.length ? "text-amber-300" : ""}>{label}</PillButton>
         <PillButton onClick={openShortcuts}>Shortcuts</PillButton>
+        {cli && <QuitServerButton />}
       </div>
     </header>
   );
