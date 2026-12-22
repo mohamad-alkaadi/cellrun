@@ -2,13 +2,14 @@ import { autocompletion, completionKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
 import { Annotation, Compartment, EditorState, type Extension } from "@codemirror/state";
-import { EditorView, drawSelection, keymap, lineNumbers } from "@codemirror/view";
+import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import type { Language } from "../runners/types";
 import { notebookCompletions } from "./completion-source";
-import { notebookKeys } from "./keys";
+import { lineEditKeys, notebookKeys } from "./keys";
 import { languageExtension } from "./languages";
 import type { EditorPrefs } from "./prefs";
-import { cellrunTheme } from "./theme";
+import type { Theme } from "../theme/theme";
+import { themeExtension } from "./theme";
 import { vimExtension } from "./vim";
 
 /** Host callbacks wired by the React component. */
@@ -23,6 +24,7 @@ export interface EditorInit {
   doc: string;
   language: Language;
   prefs: EditorPrefs;
+  theme: Theme;
   hooks: EditorHooks;
   label: string;
 }
@@ -30,19 +32,19 @@ export interface EditorInit {
 /** Marks transactions that mirror outside state, so they are never echoed back as user edits. */
 const External = Annotation.define<boolean>();
 
-const lines = (on: boolean): Extension => (on ? lineNumbers() : []);
+const lines = (on: boolean): Extension => (on ? [lineNumbers(), highlightActiveLineGutter()] : []);
 
 function baseExtensions(init: EditorInit): Extension[] {
   return [
     history(),
     drawSelection(),
+    highlightActiveLine(),
     EditorState.allowMultipleSelections.of(false),
     indentUnit.of("  "),
     EditorView.lineWrapping,
     EditorView.contentAttributes.of({ "aria-label": init.label, "aria-multiline": "true", role: "textbox", spellcheck: "false" }),
     keymap.of([...completionKeymap, ...historyKeymap, ...defaultKeymap]),
     languageExtension(init.language),
-    cellrunTheme,
   ];
 }
 
@@ -51,8 +53,35 @@ export interface EditorHandle {
   view: EditorView;
   /** Reconfigures Vim and line numbers in place (no remount, content and undo history stay). */
   applyPrefs: (prefs: EditorPrefs) => void;
+  /** Swaps the light/dark theme in place (no remount, content, cursor and undo history stay). */
+  applyTheme: (theme: Theme) => void;
   /** Replaces the document with outside state, without echoing a change event. */
   syncDoc: (text: string) => void;
+}
+
+interface Slots {
+  vim: Compartment;
+  line: Compartment;
+  theme: Compartment;
+}
+
+function changeListener(init: EditorInit): Extension {
+  return EditorView.updateListener.of((u) => {
+    if (u.docChanged && !u.transactions.some((tr) => tr.annotation(External))) init.hooks.onChange(u.state.doc.toString());
+  });
+}
+
+function buildExtensions(init: EditorInit, slots: Slots): Extension[] {
+  return [
+    notebookKeys(init.hooks),
+    lineEditKeys(),
+    autocompletion({ override: [notebookCompletions(init.hooks.getSources, init.language)], icons: false }),
+    slots.vim.of(vimExtension(init.prefs.vim)),
+    slots.line.of(lines(init.prefs.lineNumbers)),
+    slots.theme.of(themeExtension(init.theme)),
+    ...baseExtensions(init),
+    changeListener(init),
+  ];
 }
 
 /**
@@ -62,23 +91,13 @@ export interface EditorHandle {
  * @returns The handle; call `handle.view.destroy()` to unmount.
  */
 export function createEditor(parent: HTMLElement, init: EditorInit): EditorHandle {
-  const vimSlot = new Compartment();
-  const lineSlot = new Compartment();
-  const update = EditorView.updateListener.of((u) => {
-    if (u.docChanged && !u.transactions.some((tr) => tr.annotation(External))) init.hooks.onChange(u.state.doc.toString());
-  });
-  const extensions = [
-    notebookKeys(init.hooks),
-    autocompletion({ override: [notebookCompletions(init.hooks.getSources, init.language)], icons: false }),
-    vimSlot.of(vimExtension(init.prefs.vim)),
-    lineSlot.of(lines(init.prefs.lineNumbers)),
-    ...baseExtensions(init),
-    update,
-  ];
-  const view = new EditorView({ parent, state: EditorState.create({ doc: init.doc, extensions }) });
+  const slots = { vim: new Compartment(), line: new Compartment(), theme: new Compartment() };
+  const state = EditorState.create({ doc: init.doc, extensions: buildExtensions(init, slots) });
+  const view = new EditorView({ parent, state });
   return {
     view,
-    applyPrefs: (p) => view.dispatch({ effects: [vimSlot.reconfigure(vimExtension(p.vim)), lineSlot.reconfigure(lines(p.lineNumbers))] }),
+    applyPrefs: (p) => view.dispatch({ effects: [slots.vim.reconfigure(vimExtension(p.vim)), slots.line.reconfigure(lines(p.lineNumbers))] }),
+    applyTheme: (theme) => view.dispatch({ effects: slots.theme.reconfigure(themeExtension(theme)) }),
     syncDoc: (text) => {
       const doc = view.state.doc;
       if (doc.toString() !== text) view.dispatch({ changes: { from: 0, to: doc.length, insert: text }, annotations: External.of(true) });

@@ -1,8 +1,8 @@
 import { acceptCompletion, closeCompletion, completionStatus } from "@codemirror/autocomplete";
-import { indentLess, indentMore, toggleLineComment } from "@codemirror/commands";
+import { copyLineDown, indentLess, indentMore, moveLineDown, moveLineUp, toggleLineComment } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
 import { Prec, type Extension } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
+import { EditorView, keymap } from "@codemirror/view";
 import { CHORD_KEYS, isChordActive, isChordStart } from "../shortcuts/chord";
 import { matchEditorKey, matchShortcut } from "../shortcuts/bindings";
 import { isModifierKey } from "../shortcuts/keys";
@@ -65,5 +65,20 @@ export function notebookKeys(hooks: KeyHooks): Extension {
         return escapeAction(e, view, hooks) || editorAction(e, view);
       },
     }),
+  );
+}
+
+/**
+ * Line duplicate/move keys (Alt+Shift+Down, Ctrl+Shift+Down/Up). Highest precedence, so CodeMirror's
+ * defaults and Vim bindings never swallow them; each command is a single undoable transaction.
+ * @returns The extension.
+ */
+export function lineEditKeys(): Extension {
+  return Prec.highest(
+    keymap.of([
+      { key: "Shift-Alt-ArrowDown", run: copyLineDown, preventDefault: true },
+      { key: "Ctrl-Shift-ArrowDown", run: moveLineDown, preventDefault: true },
+      { key: "Ctrl-Shift-ArrowUp", run: moveLineUp, preventDefault: true },
+    ]),
   );
 }

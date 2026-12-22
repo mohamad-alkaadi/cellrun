@@ -135,13 +135,13 @@ describe("409 conflict", () => {
 });
 
 describe("file menu", () => {
-  it("Save copy creates a titled copy and links to it", async () => {
-    const server = installFakeProjects(ID, SAVED);
+  it("has no Save copy option", () => {
+    installFakeProjects(ID, SAVED);
     renderProject();
-    await userEvent.click(screen.getByRole("button", { name: "Save copy" }));
-    const link = await screen.findByRole("link", { name: "Open copy" });
-    expect(link).toHaveAttribute("href", "/notebook/nb-22222222-2222-2222-2222-222222222222");
-    expect(server.calls.find((c) => c.method === "POST")?.body).toMatchObject({ title: "Copy of My notebook", notebook: { language: "go" } });
+    expect(screen.queryByRole("button", { name: /save copy/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /open copy/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export .json" })).toBeInTheDocument();
   });
 
   it("Export .json downloads a clean standalone notebook without saving", async () => {

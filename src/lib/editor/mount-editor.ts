@@ -1,4 +1,5 @@
 import { createEditor, type EditorHandle, type EditorInit } from "./create-editor";
+import type { Theme } from "../theme/theme";
 import type { EditorPrefs } from "./prefs";
 import { currentVimMode, watchVimMode, type VimMode } from "./vim";
 
@@ -6,6 +7,8 @@ import { currentVimMode, watchVimMode, type VimMode } from "./vim";
 export interface MountInit extends EditorInit {
   /** Subscribes to preference changes; returns an unsubscribe function. */
   subscribe: (listener: (prefs: EditorPrefs) => void) => () => void;
+  /** Subscribes to theme changes; returns an unsubscribe function. */
+  subscribeTheme: (listener: (theme: Theme) => void) => () => void;
   /** Reports the Vim mode (null when Vim is off). */
   onVimMode: (mode: VimMode | null) => void;
   /** Receives the handle once the editor exists. */
@@ -13,7 +16,7 @@ export interface MountInit extends EditorInit {
 }
 
 /**
- * Mounts an editor and wires preference and Vim-mode subscriptions.
+ * Mounts an editor and wires preference, theme and Vim-mode subscriptions.
  * @param parent - Element to mount into.
  * @param init - Editor settings and React-layer callbacks.
  * @returns A cleanup function that unsubscribes and destroys the editor.
@@ -31,9 +34,11 @@ export function mountEditor(parent: HTMLElement, init: MountInit): () => void {
     handle.applyPrefs(prefs);
     watch(prefs.vim);
   });
+  const unsubscribeTheme = init.subscribeTheme((theme) => handle.applyTheme(theme));
   init.onReady(handle);
   return () => {
     unsubscribe();
+    unsubscribeTheme();
     stopVim();
     handle.view.destroy();
   };

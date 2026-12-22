@@ -12,7 +12,7 @@ export const E2E_WORKSPACE = path.join(os.tmpdir(), "cellrun-e2e-workspace");
 export default defineConfig({
   testDir: "tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
-  testMatch: dev ? /(smoke|editor)\.spec\.ts/ : /.*\.spec\.ts/,
+  testMatch: dev ? /(smoke|editor|theme|line-edit)\.spec\.ts/ : /.*\.spec\.ts/,
   workers: 1,
   fullyParallel: false,
   timeout: 120_000,

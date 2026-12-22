@@ -10,7 +10,7 @@ export default function CodeCell({ cell }: { cell: Cell }) {
   const { runCell, busyId, canRun } = useExecution();
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <CodeEditor cell={cell} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="primary" disabled={busyId !== null || !canRun} onClick={() => void runCell(cell.id)}>

@@ -1,12 +1,7 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
+import Button from "@/components/common/buttons/Button";
 
-/** Rounded dark-theme button used across the home page. */
-export default function PillButton({ className = "", type = "button", ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      type={type}
-      className={`rounded-full bg-slate-800 px-4 py-2 text-sm font-medium text-slate-100 ring-1 ring-slate-700 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-      {...rest}
-    />
-  );
+/** Home-page button: the shared tactile Button (kept under its Phase 8 name so imports stay stable). */
+export default function PillButton({ className = "", ...rest }: ComponentProps<typeof Button>) {
+  return <Button className={`px-3.5 py-2 ${className}`} {...rest} />;
 }

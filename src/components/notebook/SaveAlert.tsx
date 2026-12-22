@@ -7,7 +7,7 @@ export default function SaveAlert() {
   const { conflict, error, reloadFromDisk, overwriteDisk } = useProject();
   if (!conflict && !error) return null;
   return (
-    <div role="alert" className="flex flex-col gap-2 border-b border-red-200 bg-red-50 p-3 text-sm text-red-900 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+    <div role="alert" className="flex flex-col gap-2 border-b border-rule border-l-[3px] border-l-err bg-sheet p-3 text-sm text-ink sm:flex-row sm:items-center sm:justify-between sm:px-4">
       <p className="min-w-0 break-words">
         {conflict
           ? `${error} Disk version ${conflict.revision}${conflict.updatedAt ? `, saved ${formatUpdated(conflict.updatedAt)}` : ""}. Your edits are not saved yet.`

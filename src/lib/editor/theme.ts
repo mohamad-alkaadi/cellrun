@@ -2,35 +2,79 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
+import type { Theme } from "../theme/theme";
 
-const view = EditorView.theme(
-  {
-    "&": { backgroundColor: "#0f172a", color: "#f1f5f9", fontSize: "0.875rem" },
-    "&.cm-focused": { outline: "none" },
-    ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", lineHeight: "1.5" },
-    ".cm-content": { padding: "0.75rem 0", caretColor: "#f1f5f9", minHeight: "4.5rem" },
-    ".cm-line": { padding: "0 0.75rem" },
-    ".cm-gutters": { backgroundColor: "#0f172a", color: "#64748b", border: "none" },
-    ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: "#334155" },
-    ".cm-cursor": { borderLeftColor: "#f1f5f9" },
-    ".cm-fat-cursor": { backgroundColor: "#a5b4fc99 !important", color: "#0f172a" },
-    ".cm-tooltip": { backgroundColor: "#1e293b", border: "1px solid #334155", color: "#e2e8f0", borderRadius: "0.375rem" },
-    ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "#4f46e5", color: "#ffffff" },
-    ".cm-completionDetail": { color: "#94a3b8", fontStyle: "normal", marginLeft: "0.75em" },
-  },
-  { dark: true },
-);
+/** Colour set for one editor theme; every text colour is >= 4.5:1 on its own background. */
+interface Palette {
+  bg: string; ink: string; gutter: string; gutterActive: string; selection: string; activeLine: string;
+  rule: string; accent: string; onAccent: string; tooltip: string; detail: string;
+  keyword: string; string: string; number: string; comment: string; fn: string; type: string; operator: string; meta: string;
+}
 
-const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.modifier, t.controlKeyword], color: "#c4b5fd" },
-  { tag: [t.string, t.special(t.string)], color: "#86efac" },
-  { tag: [t.number, t.bool, t.null], color: "#fdba74" },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: "#64748b", fontStyle: "italic" },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "#7dd3fc" },
-  { tag: [t.typeName, t.className, t.namespace], color: "#fde68a" },
-  { tag: [t.operator, t.punctuation], color: "#cbd5e1" },
-  { tag: [t.meta, t.processingInstruction], color: "#f9a8d4" },
-]);
+const DARK: Palette = {
+  bg: "#171916", ink: "#E8E5DC", gutter: "#8A877D", gutterActive: "#E8E5DC", selection: "#42391F", activeLine: "#1D201B",
+  rule: "#2A2D28", accent: "#E68A38", onAccent: "#111210", tooltip: "#1E201C", detail: "#98958B",
+  keyword: "#E68A38", string: "#8FCB9B", number: "#E9C46A", comment: "#8A877D", fn: "#7FB8D8", type: "#D6C6A3", operator: "#B8B5AB", meta: "#E48A82",
+};
 
-/** Dark CodeMirror theme matching CellRun's slate/indigo palette, plus the syntax colors. */
-export const cellrunTheme: Extension = [view, syntaxHighlighting(highlight)];
+const LIGHT: Palette = {
+  bg: "#FBF9F4", ink: "#191815", gutter: "#6B675D", gutterActive: "#191815", selection: "#EBD9AE", activeLine: "#F4F1EA",
+  rule: "#D5CFC2", accent: "#C8461E", onAccent: "#FFFFFF", tooltip: "#FBF9F4", detail: "#5D5950",
+  keyword: "#B23A14", string: "#1F6B4E", number: "#8A5200", comment: "#6B675D", fn: "#1F5F8B", type: "#7A5A1E", operator: "#4A463E", meta: "#A8261E",
+};
+
+const MONO = 'ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace';
+
+function chrome(p: Palette, dark: boolean): Extension {
+  return EditorView.theme(
+    {
+      "&": { backgroundColor: p.bg, color: p.ink, fontSize: "0.8125rem" },
+      "&.cm-focused": { outline: "none" },
+      ".cm-scroller": { fontFamily: MONO, lineHeight: "1.6" },
+      ".cm-content": { padding: "0.625rem 0", caretColor: p.accent, minHeight: "4.5rem" },
+      ".cm-line": { padding: "0 0.75rem" },
+      ".cm-activeLine": { backgroundColor: p.activeLine },
+      ".cm-gutters": { backgroundColor: p.bg, color: p.gutter, border: "none", borderRight: `1px solid ${p.rule}` },
+      ".cm-activeLineGutter": { backgroundColor: p.activeLine, color: p.gutterActive },
+      ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: p.selection },
+      ".cm-cursor": { borderLeftColor: p.accent, borderLeftWidth: "2px" },
+      ".cm-fat-cursor": { backgroundColor: `${p.accent} !important`, color: `${p.onAccent} !important` },
+      ".cm-tooltip": { backgroundColor: p.tooltip, border: `1px solid ${p.rule}`, color: p.ink, borderRadius: "2px" },
+      ".cm-tooltip-autocomplete ul": { fontFamily: MONO },
+      ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: p.accent, color: p.onAccent },
+      ".cm-tooltip-autocomplete ul li[aria-selected] .cm-completionDetail": { color: p.onAccent },
+      ".cm-completionDetail": { color: p.detail, fontStyle: "normal", marginLeft: "0.75em" },
+    },
+    { dark },
+  );
+}
+
+function highlight(p: Palette): Extension {
+  return syntaxHighlighting(
+    HighlightStyle.define([
+      { tag: [t.keyword, t.modifier, t.controlKeyword], color: p.keyword, fontWeight: "600" },
+      { tag: [t.string, t.special(t.string)], color: p.string },
+      { tag: [t.number, t.bool, t.null], color: p.number },
+      { tag: [t.comment, t.lineComment, t.blockComment], color: p.comment, fontStyle: "italic" },
+      { tag: [t.function(t.variableName), t.function(t.propertyName)], color: p.fn },
+      { tag: [t.typeName, t.className, t.namespace], color: p.type },
+      { tag: [t.operator, t.punctuation], color: p.operator },
+      { tag: [t.meta, t.processingInstruction], color: p.meta },
+    ]),
+  );
+}
+
+/** Dark CodeMirror theme ("anodized graphite bench"): chrome plus the syntax palette. */
+export const cellrunDarkTheme: Extension = [chrome(DARK, true), highlight(DARK)];
+
+/** Light CodeMirror theme ("archival lab paper"): chrome plus the syntax palette. */
+export const cellrunLightTheme: Extension = [chrome(LIGHT, false), highlight(LIGHT)];
+
+/**
+ * Picks the editor theme extension for a colour theme.
+ * @param theme - "dark" or "light".
+ * @returns The matching extension, suitable for a Compartment.
+ */
+export function themeExtension(theme: Theme): Extension {
+  return theme === "light" ? cellrunLightTheme : cellrunDarkTheme;
+}

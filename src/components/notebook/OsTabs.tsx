@@ -11,7 +11,7 @@ export default function OsTabs({ value, onChange }: { value: OsId; onChange: (os
           role="tab"
           aria-selected={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${value === o.id ? "bg-indigo-600 text-white" : "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100"}`}
+          className={`border-t-[3px] px-3 py-1.5 font-mono text-xs uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-accent ${value === o.id ? "border-t-accent bg-sheet text-ink" : "border-t-rule bg-well text-graphite hover:text-ink"}`}
         >
           {o.label}
         </button>

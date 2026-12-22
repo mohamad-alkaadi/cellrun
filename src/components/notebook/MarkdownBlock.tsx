@@ -7,7 +7,7 @@ const HEADING_SIZES = ["", "text-2xl", "text-xl", "text-lg", "text-base", "text-
 export default function MarkdownBlock({ block }: { block: Block }) {
   if (block.kind === "heading") {
     return (
-      <p role="heading" aria-level={block.level} className={`font-semibold ${HEADING_SIZES[block.level]}`}>
+      <p role="heading" aria-level={block.level} className={`font-display font-bold tracking-tight ${HEADING_SIZES[block.level]}`}>
         <MarkdownInlines nodes={block.inlines} />
       </p>
     );
@@ -24,7 +24,7 @@ export default function MarkdownBlock({ block }: { block: Block }) {
     );
   }
   if (block.kind === "code") {
-    return <pre className="overflow-x-auto rounded bg-slate-200 p-2 font-mono text-sm">{block.text}</pre>;
+    return <pre className="overflow-x-auto rounded-[2px] border border-rule bg-well p-2 font-mono text-sm">{block.text}</pre>;
   }
   return (
     <p>

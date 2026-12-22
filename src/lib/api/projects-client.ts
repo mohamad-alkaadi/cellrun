@@ -60,7 +60,7 @@ export async function createEmptyProject(title: string, language: Language): Pro
 }
 
 /**
- * Persists an existing notebook document as a new workspace notebook (import or copy).
+ * Persists an existing notebook document as a new workspace notebook (import).
  * @param title - Notebook title.
  * @param notebook - Notebook document.
  * @returns The new notebook's metadata.

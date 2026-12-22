@@ -8,7 +8,7 @@ export default function ChordIndicator() {
     <span
       key={chordSince}
       role="status"
-      className="animate-chord rounded bg-indigo-100 px-2 py-1 font-mono text-xs font-semibold text-indigo-800"
+      className="animate-chord keycap border-accent text-accent"
     >
       Ctrl+M…
     </span>

@@ -8,7 +8,7 @@ export default function CodeTextArea({ className = "", value, ...rest }: Compone
       value={value}
       rows={rows}
       spellCheck={false}
-      className={`block w-full resize-y rounded-md bg-slate-900 p-3 font-mono text-sm text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${className}`}
+      className={`block w-full resize-y rounded-[2px] border border-rule bg-sheet p-3 font-mono text-[13px] leading-relaxed text-ink focus:outline-none focus-visible:border-accent ${className}`}
       {...rest}
     />
   );

@@ -13,11 +13,11 @@ import Toolbar from "./Toolbar";
 export default function NotebookPage() {
   const { onRootKeyDown } = useShortcuts();
   return (
-    <div tabIndex={-1} onKeyDown={onRootKeyDown} className="min-h-screen bg-slate-50 outline-none">
+    <div tabIndex={-1} onKeyDown={onRootKeyDown} className="min-h-screen bg-canvas text-ink outline-none">
       <Toolbar />
       <SaveAlert />
       <MissingLanguageBanner />
-      <main className="mx-auto w-full max-w-4xl min-w-0 space-y-4 p-3 sm:p-4">
+      <main className="bg-margin-rule mx-auto w-full max-w-4xl min-w-0 space-y-5 p-3 pb-16 sm:p-6 sm:pb-16">
         <CellList />
         <AddCellBar />
       </main>

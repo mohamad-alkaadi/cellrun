@@ -102,6 +102,7 @@ test.describe("Ctrl+M chords", () => {
   test("an expired chord (> 1.5 s) does not fire", async ({ page }) => {
     await setup(page, ["one", "two"]);
     await editor(page, 0).focus();
+    await page.keyboard.press("End"); // programmatic focus leaves the caret position unspecified
     await page.keyboard.press("Control+m");
     await page.waitForTimeout(1700);
     await page.keyboard.press("d");

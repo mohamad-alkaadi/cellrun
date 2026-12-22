@@ -1,19 +1,20 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary" | "danger";
+type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-500 disabled:bg-indigo-300",
-  secondary: "bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100 disabled:text-slate-400",
-  danger: "bg-white text-red-700 ring-1 ring-red-300 hover:bg-red-50 disabled:text-red-300",
+  primary: "border-accent bg-accent text-on-accent shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)] hover:brightness-110",
+  secondary: "border-rule bg-sheet text-ink shadow-[inset_0_-2px_0_var(--c-rule)] hover:bg-well aria-pressed:border-accent aria-pressed:bg-well",
+  danger: "border-err/50 bg-sheet text-err shadow-[inset_0_-2px_0_var(--c-rule)] hover:bg-err/10",
+  ghost: "border-transparent bg-transparent text-graphite hover:bg-well hover:text-ink",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
 }
 
-/** Shared button with consistent sizing, focus ring and variants. */
+/** Shared tactile button: square drafting corners, a bottom lip, a visible focus outline and four variants. */
 export default function Button({ variant = "secondary", className = "", type = "button", ...rest }: ButtonProps) {
-  const base = "rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed";
+  const base = "inline-flex items-center justify-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-[13px] font-medium leading-none transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
   return <button type={type} className={`${base} ${VARIANTS[variant]} ${className}`} {...rest} />;
 }

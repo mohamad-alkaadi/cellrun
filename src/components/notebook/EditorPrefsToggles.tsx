@@ -6,10 +6,10 @@ export default function EditorPrefsToggles() {
   const { prefs, toggleVim, toggleLineNumbers } = useEditorPrefs();
   return (
     <div className="flex items-center gap-1" role="group" aria-label="Editor preferences">
-      <Button aria-pressed={prefs.vim} onClick={toggleVim} className="px-2 py-1 text-xs aria-pressed:bg-indigo-100 aria-pressed:text-indigo-800">
+      <Button aria-pressed={prefs.vim} onClick={toggleVim} className="px-2 py-1 text-xs">
         Vim
       </Button>
-      <Button aria-pressed={prefs.lineNumbers} onClick={toggleLineNumbers} className="px-2 py-1 text-xs aria-pressed:bg-indigo-100 aria-pressed:text-indigo-800">
+      <Button aria-pressed={prefs.lineNumbers} onClick={toggleLineNumbers} className="px-2 py-1 text-xs">
         Line #
       </Button>
     </div>

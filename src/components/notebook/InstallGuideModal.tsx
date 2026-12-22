@@ -23,7 +23,7 @@ export default function InstallGuideModal() {
   const ordered = [...missing, ...LANGUAGES.filter((l) => !missing.includes(l))];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
@@ -31,10 +31,10 @@ export default function InstallGuideModal() {
         tabIndex={-1}
         ref={focusOnMount}
         onKeyDown={handleKeyDown}
-        className="max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-t-lg bg-slate-50 p-4 shadow-xl outline-none sm:rounded-lg sm:p-6"
+        className="max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-t-[4px] border border-rule bg-canvas p-4 text-ink outline-none sm:rounded-[2px] sm:p-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-slate-900">Toolchains ({missing.length} missing)</h2>
+          <h2 className="font-display text-xl font-bold tracking-tight">Toolchains ({missing.length} missing)</h2>
           <div className="flex gap-2">
             <Button aria-disabled={rechecking} onClick={() => !rechecking && void recheck()}>
               {rechecking ? "Checking…" : "Re-check toolchains"}
@@ -42,14 +42,14 @@ export default function InstallGuideModal() {
             <Button onClick={closeGuide}>Close</Button>
           </div>
         </div>
-        {recheckError && <p role="alert" className="text-sm text-red-700">{recheckError}</p>}
+        {recheckError && <p role="alert" className="text-sm text-err">{recheckError}</p>}
         <OsTabs value={os} onChange={setOs} />
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {ordered.map((language) => (
             <LanguageGuideCard key={language} language={language} os={os} />
           ))}
         </ul>
-        <p className="text-xs text-slate-600">{HOSTED_NOTE}</p>
+        <p className="text-xs text-graphite">{HOSTED_NOTE}</p>
       </div>
     </div>
   );

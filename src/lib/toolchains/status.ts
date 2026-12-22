@@ -6,6 +6,11 @@ export const LANGUAGE_LABELS: Record<Language, string> = {
   c: "C", cpp: "C++", go: "Go", rust: "Rust", csharp: "C#", java: "Java", javascript: "JavaScript", typescript: "TypeScript",
 };
 
+/** Short stamp marks for the language index tabs, such as `[GO]` or `[C++]`. */
+export const LANGUAGE_STAMPS: Record<Language, string> = {
+  c: "C", cpp: "C++", go: "GO", rust: "RS", csharp: "C#", java: "JV", javascript: "JS", typescript: "TS",
+};
+
 /**
  * Turns a report list into a lookup map; languages absent from the list count as unavailable.
  * @param list - Availability entries.

@@ -29,7 +29,7 @@ export default function RenameInput({ initial, onSubmit, onCancel }: RenameInput
       onChange={(event) => setValue(event.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={() => void submit()}
-      className="min-w-0 flex-1 rounded-md bg-slate-950 px-2 py-1 text-sm text-slate-100 ring-1 ring-indigo-400 focus:outline-none"
+      className="min-w-0 flex-1 rounded-[2px] border border-accent bg-well px-2 py-1 text-sm text-ink focus:outline-none"
     />
   );
 }

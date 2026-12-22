@@ -20,15 +20,15 @@ export default function NewNotebookMenu() {
           role="dialog"
           aria-label="New notebook"
           onKeyDown={(event) => event.key === "Escape" && setOpen(false)}
-          className="absolute left-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg bg-slate-800 p-3 shadow-xl ring-1 ring-slate-700"
+          className="absolute left-0 z-20 mt-2 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-[2px] border border-ink bg-sheet p-3 shadow-[4px_4px_0_var(--c-rule)]"
         >
-          <label className="flex flex-col gap-1 text-sm text-slate-300">
+          <label className="flex flex-col gap-1 font-mono text-[11px] uppercase tracking-wider text-graphite">
             Language
             <select
               aria-label="New notebook language"
               value={language}
               onChange={(event) => setLanguage(event.target.value as Language)}
-              className="rounded-md bg-slate-900 px-2 py-2 text-slate-100 ring-1 ring-slate-600"
+              className="rounded-[2px] border border-rule bg-well px-2 py-2 font-sans text-sm normal-case tracking-normal text-ink focus:outline-2 focus:outline-accent"
             >
               {LANGUAGES.map((l) => (
                 <option key={l} value={l} disabled={!availability[l].available}>
@@ -37,7 +37,7 @@ export default function NewNotebookMenu() {
               ))}
             </select>
           </label>
-          <PillButton disabled={busy} className="bg-indigo-600 ring-indigo-500 hover:bg-indigo-500" onClick={() => void createNotebook(language)}>
+          <PillButton disabled={busy} variant="primary" onClick={() => void createNotebook(language)}>
             Create notebook
           </PillButton>
         </div>

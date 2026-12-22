@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { useEditorPrefs } from "@/context/EditorPrefsContext";
 import { useNotebook } from "@/context/NotebookContext";
 import { useShortcuts } from "@/context/ShortcutContext";
+import { useTheme } from "@/context/ThemeContext";
 import type { EditorHandle } from "@/lib/editor/create-editor";
 import { mountEditor } from "@/lib/editor/mount-editor";
 import type { VimMode } from "@/lib/editor/vim";
@@ -16,11 +17,12 @@ export default function CodeEditor({ cell }: { cell: Cell }) {
   const { cells, language, editCell } = useNotebook();
   const { editorRef } = useShortcuts();
   const { prefs, subscribe } = useEditorPrefs();
+  const { theme, subscribe: subscribeTheme } = useTheme();
   const [mode, setMode] = useState<VimMode | null>(null);
   const handle = useRef<EditorHandle | null>(null);
   const emitted = useRef(cell.source);
-  const latest = useRef({ cell, cells, language, editCell, editorRef, prefs, subscribe });
-  latest.current = { cell, cells, language, editCell, editorRef, prefs, subscribe };
+  const latest = useRef({ cell, cells, language, editCell, editorRef, prefs, subscribe, theme, subscribeTheme });
+  latest.current = { cell, cells, language, editCell, editorRef, prefs, subscribe, theme, subscribeTheme };
   if (handle.current && cell.source !== emitted.current) {
     emitted.current = cell.source;
     handle.current.syncDoc(cell.source);
@@ -36,14 +38,16 @@ export default function CodeEditor({ cell }: { cell: Cell }) {
         onChange: (text) => ((emitted.current = text), latest.current.editCell(l.cell.id, text)),
         onEscape: () => el.closest<HTMLElement>("[data-cell-id]")?.focus(),
       },
+      theme: l.theme,
       subscribe: l.subscribe,
+      subscribeTheme: l.subscribeTheme,
       onVimMode: setMode,
       onReady: (h) => ((handle.current = h), l.editorRef(l.cell.id)(h.view.contentDOM)),
     });
   }, []);
 
   return (
-    <div className="relative min-h-20 overflow-hidden rounded-md bg-slate-900 focus-within:ring-2 focus-within:ring-indigo-500">
+    <div className="relative min-h-20 overflow-hidden rounded-[2px] border border-rule bg-sheet focus-within:border-accent">
       <div ref={mount} key={language} />
       {mode && <VimModePill mode={mode} />}
     </div>

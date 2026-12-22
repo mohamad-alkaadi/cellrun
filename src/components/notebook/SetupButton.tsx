@@ -9,7 +9,7 @@ export default function SetupButton() {
     <Button
       onClick={() => openGuide(missing[0])}
       aria-label={label}
-      className={missing.length ? "text-amber-700" : "text-slate-600"}
+      className={missing.length ? "text-warn" : "text-graphite"}
     >
       {label}
     </Button>

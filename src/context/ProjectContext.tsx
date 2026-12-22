@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
-import { fetchProject, importProject, saveProject } from "@/lib/api/projects-client";
+import { fetchProject, saveProject } from "@/lib/api/projects-client";
 import type { Notebook, NotebookDoc } from "@/lib/notebook/types";
 import { AUTOSAVE_MS, classifySaveError, type Conflict, type SaveStatus } from "@/lib/project/save-outcome";
 import type { ProjectMeta } from "@/lib/storage/types";
@@ -13,21 +13,19 @@ interface ProjectContextValue {
   status: SaveStatus;
   error: string | null;
   conflict: Conflict | null;
-  copy: { id: string; title: string } | null;
   loaded: { doc: NotebookDoc; version: number };
   setTitle: (title: string) => void;
   notifyChange: (doc: NotebookDoc) => void;
   save: () => Promise<void>;
-  saveCopy: () => Promise<void>;
   reloadFromDisk: () => Promise<void>;
   overwriteDisk: () => Promise<void>;
 }
 
 const NOOP_DOC: NotebookDoc = { language: "c", cells: [] };
 const FALLBACK: ProjectContextValue = {
-  persisted: false, id: "", title: "", status: "saved", error: null, conflict: null, copy: null,
+  persisted: false, id: "", title: "", status: "saved", error: null, conflict: null,
   loaded: { doc: NOOP_DOC, version: 0 }, setTitle: () => {}, notifyChange: () => {},
-  save: async () => {}, saveCopy: async () => {}, reloadFromDisk: async () => {}, overwriteDisk: async () => {},
+  save: async () => {}, reloadFromDisk: async () => {}, overwriteDisk: async () => {},
 };
 
 const ProjectContext = createContext<ProjectContextValue>(FALLBACK);
@@ -43,7 +41,6 @@ export function ProjectProvider({ initial, children }: ProjectProviderProps) {
   const [status, setStatus] = useState<SaveStatus>("saved");
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
-  const [copy, setCopy] = useState<{ id: string; title: string } | null>(null);
   const [loaded, setLoaded] = useState({ doc: { language: initial.notebook.language, cells: initial.notebook.cells }, version: 0 });
   const id = initial.meta.id;
   const docRef = useRef<NotebookDoc>(loaded.doc);
@@ -128,20 +125,10 @@ export function ProjectProvider({ initial, children }: ProjectProviderProps) {
       setError(cause instanceof Error ? cause.message : "Could not reload the notebook.");
     }
   };
-  const saveCopy = async (): Promise<void> => {
-    try {
-      const name = `Copy of ${titleRef.current.trim() || "notebook"}`.slice(0, 100);
-      const meta = await importProject(name, { version: 1, ...docRef.current });
-      setCopy({ id: meta.id, title: meta.title });
-      setError(null);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save a copy.");
-    }
-  };
 
   const value: ProjectContextValue = {
-    persisted: true, id, title, status, error, conflict, copy, loaded, setTitle, notifyChange,
-    save: () => save(), saveCopy, reloadFromDisk, overwriteDisk,
+    persisted: true, id, title, status, error, conflict, loaded, setTitle, notifyChange,
+    save: () => save(), reloadFromDisk, overwriteDisk,
   };
   return <ProjectContext.Provider value={value}>{children}</ProjectContext.Provider>;
 }

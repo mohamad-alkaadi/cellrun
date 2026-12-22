@@ -6,7 +6,7 @@ export default function VimModePill({ mode }: { mode: VimMode }) {
     <span
       role="status"
       aria-label="Vim mode"
-      className="pointer-events-none absolute right-2 bottom-2 rounded bg-indigo-500/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide text-white"
+      className="pointer-events-none absolute right-2 bottom-2 rounded-[2px] bg-accent px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-on-accent"
     >
       {mode.toUpperCase()}
     </span>

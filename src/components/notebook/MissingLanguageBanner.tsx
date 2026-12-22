@@ -9,7 +9,7 @@ export default function MissingLanguageBanner() {
   const { isAvailable, openGuide } = useToolchains();
   if (isAvailable(language)) return null;
   return (
-    <div role="status" className="flex flex-col gap-2 border-b border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+    <div role="status" className="flex flex-col gap-2 border-b border-rule border-l-[3px] border-l-run bg-sheet p-3 text-sm text-ink sm:px-4 sm:flex-row sm:items-center sm:justify-between">
       <p className="min-w-0 break-words">
         {LANGUAGE_LABELS[language]} is not installed on this machine, so running is disabled. You can still edit and save this notebook.
       </p>

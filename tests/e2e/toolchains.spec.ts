@@ -117,7 +117,7 @@ test.describe("toolchains (mocked missing languages)", () => {
 
     await page.getByRole("button", { name: "Open install guide" }).click();
     await expect(dialog(page)).toBeVisible();
-    await expect(page.getByTestId("guide-rust")).toHaveClass(/ring-indigo-500/);
+    await expect(page.getByTestId("guide-rust")).toHaveClass(/outline-accent/);
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();
   });

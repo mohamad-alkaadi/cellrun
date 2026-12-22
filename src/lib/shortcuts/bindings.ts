@@ -16,6 +16,9 @@ export type ShortcutAction =
 /** Text-editing actions handled inside a cell textarea. */
 export type EditorAction = "indent" | "outdent" | "comment" | "escape";
 
+/** Line-editing actions handled inside a cell textarea (CodeMirror binds the same keys itself). */
+export type LineEditAction = "duplicateDown" | "moveDown" | "moveUp";
+
 /** Whether the focus is inside an editor (edit) or on a cell/root (command). */
 export type KeyMode = "edit" | "command";
 
@@ -68,4 +71,17 @@ export function matchEditorKey(k: KeyLike): EditorAction | null {
  */
 export function isRunCellAction(action: ShortcutAction | null): boolean {
   return action === "runAdvance" || action === "runStay" || action === "runInsert";
+}
+
+/**
+ * Maps Alt+Shift+Down, Ctrl+Shift+Down and Ctrl+Shift+Up to a line-editing action.
+ * @param k - Key event.
+ * @returns The matched action or null.
+ */
+export function matchLineEdit(k: KeyLike): LineEditAction | null {
+  if (k.metaKey || !k.shiftKey) return null;
+  if (k.altKey && !k.ctrlKey) return k.key === "ArrowDown" ? "duplicateDown" : null;
+  if (!k.ctrlKey || k.altKey) return null;
+  if (k.key === "ArrowDown") return "moveDown";
+  return k.key === "ArrowUp" ? "moveUp" : null;
 }

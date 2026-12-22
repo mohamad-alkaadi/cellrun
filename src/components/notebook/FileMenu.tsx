@@ -1,15 +1,14 @@
 import type { ChangeEvent } from "react";
-import Link from "next/link";
 import Button from "@/components/common/buttons/Button";
 import { useExecution } from "@/context/ExecutionContext";
 import { useNotebook } from "@/context/NotebookContext";
 import { useProject } from "@/context/ProjectContext";
 import { safeFileName } from "@/lib/home/recents";
 
-/** Save, Save copy, Export .json (download) and Import .json controls with error display. */
+/** Save, Export .json (download) and Import .json controls with error display. */
 export default function FileMenu() {
   const { exportNotebook, loadNotebook, fileError } = useNotebook();
-  const { persisted, title, save, saveCopy, copy } = useProject();
+  const { persisted, title, save } = useProject();
   const { clearOutputs } = useExecution();
 
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -22,18 +21,12 @@ export default function FileMenu() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {persisted && <Button onClick={() => void save()}>Save</Button>}
-      {persisted && <Button onClick={() => void saveCopy()}>Save copy</Button>}
       <Button onClick={() => exportNotebook(persisted ? safeFileName(title) : undefined)}>Export .json</Button>
-      <label className="cursor-pointer rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-800 ring-1 ring-slate-300 focus-within:ring-2 focus-within:ring-indigo-500 hover:bg-slate-100">
+      <label className="cursor-pointer rounded-[2px] border border-rule bg-sheet px-3 py-1.5 text-[13px] font-medium leading-none text-ink shadow-[inset_0_-2px_0_var(--c-rule)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-well">
         Import .json
         <input type="file" accept="application/json,.json" aria-label="Import .json" className="sr-only" onChange={handleFile} />
       </label>
-      {copy && (
-        <p role="status" className="text-sm text-emerald-800">
-          Copy saved. <Link href={`/notebook/${copy.id}`} className="underline">Open copy</Link>
-        </p>
-      )}
-      {fileError && <p role="alert" className="text-sm text-red-700">{fileError}</p>}
+      {fileError && <p role="alert" className="text-sm text-err">{fileError}</p>}
     </div>
   );
 }

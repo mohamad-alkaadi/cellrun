@@ -1,6 +1,61 @@
 @import "tailwindcss";
 
-@theme {
+/* Anodized Graphite Bench (dark, default) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --c-canvas: #111210;
+  --c-sheet: #171916;
+  --c-well: #0c0d0b;
+  --c-ink: #e8e5dc;
+  --c-graphite: #98958b;
+  --c-rule: #2a2d28;
+  --c-accent: #e68a38;
+  --c-on-accent: #111210;
+  --c-ok: #63c492;
+  --c-err: #e06c61;
+  --c-run: #e68a38;
+  --c-warn-text: #e68a38;
+  --c-scrim: rgb(5 6 5 / 0.7);
+}
+
+/* Archival Lab Paper (light) */
+[data-theme="light"] {
+  color-scheme: light;
+  --c-canvas: #f4f1ea;
+  --c-sheet: #fbf9f4;
+  --c-well: #eae5da;
+  --c-ink: #191815;
+  --c-graphite: #5d5950;
+  --c-rule: #d5cfc2;
+  --c-accent: #c8461e;
+  --c-on-accent: #ffffff;
+  --c-ok: #1f6b4e;
+  --c-err: #a8261e;
+  --c-run: #b36b00;
+  --c-warn-text: #8a5200;
+  --c-scrim: rgb(25 24 21 / 0.45);
+}
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-sheet: var(--c-sheet);
+  --color-well: var(--c-well);
+  --color-ink: var(--c-ink);
+  --color-graphite: var(--c-graphite);
+  --color-rule: var(--c-rule);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-on-accent);
+  --color-ok: var(--c-ok);
+  --color-err: var(--c-err);
+  --color-run: var(--c-run);
+  --color-warn: var(--c-warn-text);
+  --color-scrim: var(--c-scrim);
+
+  --font-sans: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
   --animate-chord: chord-expire 1.5s linear forwards;
 
   @keyframes chord-expire {
@@ -14,4 +69,36 @@
       visibility: hidden;
     }
   }
+}
+
+/* Drafting-table dot grid for the Home canvas: pure CSS, ultra-faint. */
+@utility bg-drafting-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--c-rule) 70%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Notebook margin rule: a single faint vermilion/amber line in the left margin of the page. */
+@utility bg-margin-rule {
+  background-image: linear-gradient(to right, transparent 3.25rem, color-mix(in oklab, var(--c-accent) 35%, transparent) 3.25rem, color-mix(in oklab, var(--c-accent) 35%, transparent) calc(3.25rem + 1px), transparent calc(3.25rem + 1px));
+}
+
+/* Tactile keycap: bottom lip, monospace micro-caps. */
+@utility keycap {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.4rem;
+  color: var(--c-ink);
+  background: var(--c-sheet);
+  border: 1px solid var(--c-rule);
+  border-bottom-width: 3px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }

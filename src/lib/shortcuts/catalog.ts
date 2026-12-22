@@ -48,6 +48,9 @@ export const SHORTCUT_GROUPS: ShortcutGroupInfo[] = [
     items: [
       { keys: "Tab / Shift+Tab", label: "Indent / outdent line or selection" },
       { keys: "Ctrl+/", label: "Toggle // comment" },
+      { keys: "Alt+Shift+↓", label: "Duplicate line (or selected lines) below" },
+      { keys: "Ctrl+Shift+↓", label: "Move line (or selected lines) down" },
+      { keys: "Ctrl+Shift+↑", label: "Move line (or selected lines) up" },
       { keys: "Ctrl+Space", label: "Open suggestions (Enter or Tab accepts)" },
       { keys: "Ctrl+S", label: "Save notebook" },
     ],

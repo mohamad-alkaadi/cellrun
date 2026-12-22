@@ -92,6 +92,10 @@ Code cells use **CodeMirror 6** with syntax highlighting for all eight languages
 
 `Ctrl+M L` toggles line numbers. The toolbar has **Vim** (off by default) and **Line #** toggles, remembered in a `cellrun_editor` cookie. With Vim on, `Esc` leaves Insert/Visual for Normal; `Esc` in Normal leaves to Cell Command mode. `Ctrl+M` chords and `Ctrl+/` keep working.
 
+**Themes.** CellRun ships a dark theme (*anodized graphite bench*, the default) and a light theme (*archival lab paper*). The sun/moon button in the Home top bar and the notebook toolbar switches between them without a reload, and the choice is remembered in a `cellrun_theme` cookie that the server reads, so the first paint is already correct. CodeMirror switches its light/dark theme in place (cursor and undo history stay). Everything is drawn with system fonts and CSS only; nothing is fetched from the network.
+
+**Line shortcuts** (code and Markdown cells): `Alt+Shift+Down` duplicates the line or selected lines below, `Ctrl+Shift+Down` / `Ctrl+Shift+Up` move them down / up.
+
 ## Home launcher and workspace storage
 
 `/` is a Colab-style launcher: search, **+ New notebook**, **Import notebook**, a quick-start card per language (uninstalled languages are dimmed and open the install guide), **Recents** (Open, Rename, Export `.json`, Delete) and the toolchain status. Notebooks open at `/notebook/<id>`; `Ctrl+S` (or **Save**) writes them to disk, edits are also auto-saved 1.5 s after you stop typing, and the CellRun logo returns home.

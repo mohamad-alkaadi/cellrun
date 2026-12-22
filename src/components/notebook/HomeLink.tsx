@@ -6,7 +6,7 @@ export default function HomeLink() {
     <Link
       href="/"
       aria-label="CellRun home"
-      className="shrink-0 rounded-md px-1 text-lg font-bold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      className="shrink-0 border-b-2 border-accent px-0.5 font-display text-xl font-bold leading-none tracking-[-0.03em] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       CellRun
     </Link>

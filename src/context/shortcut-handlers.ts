@@ -1,10 +1,11 @@
 import type { KeyboardEvent } from "react";
 import type { Cell } from "@/lib/notebook/types";
 import { applyTextEdit } from "@/lib/shortcuts/apply-edit";
-import { isRunCellAction, matchEditorKey, matchShortcut, type EditorAction, type ShortcutAction } from "@/lib/shortcuts/bindings";
+import { isRunCellAction, matchEditorKey, matchLineEdit, matchShortcut, type EditorAction, type LineEditAction, type ShortcutAction } from "@/lib/shortcuts/bindings";
 import { stepChord, type ChordCommand } from "@/lib/shortcuts/chord";
 import { toggleLineComment } from "@/lib/shortcuts/comment";
 import { indentSelection, outdentSelection } from "@/lib/shortcuts/indent";
+import { duplicateLinesDown, moveLines } from "@/lib/shortcuts/line-edit";
 import { neighborId } from "@/lib/shortcuts/navigation";
 import type { TextEdit } from "@/lib/shortcuts/text-edit";
 import type { useExecution } from "./ExecutionContext";
@@ -153,12 +154,32 @@ const EDITS: Record<Exclude<EditorAction, "escape">, (t: string, s: number, e: n
   comment: toggleLineComment,
 };
 
+const LINE_EDITS: Record<LineEditAction, (t: string, s: number, e: number) => TextEdit | null> = {
+  duplicateDown: duplicateLinesDown,
+  moveDown: (t, s, e) => moveLines(t, s, e, 1),
+  moveUp: (t, s, e) => moveLines(t, s, e, -1),
+};
+
+function handleLineEdit(e: KeyboardEvent<HTMLTextAreaElement>, d: ShortcutDeps): boolean {
+  const action = matchLineEdit(e);
+  if (!action) return false;
+  e.preventDefault();
+  const area = e.currentTarget;
+  const edit = LINE_EDITS[action](area.value, area.selectionStart, area.selectionEnd);
+  const id = cellIdOf(e, d);
+  if (!edit) return true;
+  applyTextEdit(area, edit);
+  if (id) d.nb.editCell(id, edit.text);
+  return true;
+}
+
 /**
  * Handles text-editing keys (Tab, Shift+Tab, Ctrl+/, Esc) on a cell textarea.
  * @param e - Keydown event from the textarea.
  * @param d - Current handler dependencies.
  */
 export function handleEditorKey(e: KeyboardEvent<HTMLTextAreaElement>, d: ShortcutDeps): void {
+  if (handleLineEdit(e, d)) return;
   const action = matchEditorKey(e);
   if (!action) return;
   e.preventDefault();

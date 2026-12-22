@@ -11,7 +11,7 @@ export default function TitleInput() {
       value={title}
       maxLength={100}
       onChange={(event) => setTitle(event.target.value)}
-      className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-base font-semibold text-slate-900 hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none sm:max-w-md"
+      className="min-w-0 flex-1 rounded-[2px] border border-transparent bg-transparent px-2 py-1 font-display text-lg font-bold tracking-tight text-ink hover:border-rule focus:border-accent focus:bg-well focus:outline-none sm:max-w-md"
     />
   );
 }

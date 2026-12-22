@@ -5,6 +5,6 @@ export default function GeneratedSource({ source }: { source: string }) {
   const { showSource } = useExecution();
   if (!showSource) return null;
   return (
-    <pre aria-label="generated source" className="max-h-96 overflow-auto rounded bg-slate-800 p-2 font-mono text-xs text-slate-200">{source}</pre>
+    <pre aria-label="generated source" className="max-h-96 overflow-auto border-t border-rule pt-2 font-mono text-xs text-graphite">{source}</pre>
   );
 }
