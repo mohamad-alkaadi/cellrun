@@ -47,7 +47,7 @@ export const SHORTCUT_GROUPS: ShortcutGroupInfo[] = [
     items: [
       { keys: "Tab / Shift+Tab", label: "Indent / outdent line or selection" },
       { keys: "Ctrl+/", label: "Toggle // comment" },
-      { keys: "Ctrl+S", label: "Download notebook (.json)" },
+      { keys: "Ctrl+S", label: "Save notebook" },
     ],
   },
 ];

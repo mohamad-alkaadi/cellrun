@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useExecution } from "./ExecutionContext";
 import { useNotebook } from "./NotebookContext";
+import { useProject } from "./ProjectContext";
 import { handleEditorKey, handleRootKey, type FocusTarget, type ShortcutDeps } from "./shortcut-handlers";
 import { focusCellNow } from "./focus-dom";
 
@@ -24,6 +25,7 @@ const ShortcutContext = createContext<ShortcutContextValue | null>(null);
 export function ShortcutProvider({ children }: { children: ReactNode }) {
   const nb = useNotebook();
   const ex = useExecution();
+  const project = useProject();
   const [chordSince, setChordSince] = useState<number | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export function ShortcutProvider({ children }: { children: ReactNode }) {
   };
 
   const deps: ShortcutDeps = {
-    nb, ex, chordSince, helpOpen, activeId, setChordSince, queueFocus, focusCell,
+    nb, ex, save: project.save, chordSince, helpOpen, activeId, setChordSince, queueFocus, focusCell,
     toggleHelp: helpOpen ? closeHelp : openHelp,
   };
   const value: ShortcutContextValue = {

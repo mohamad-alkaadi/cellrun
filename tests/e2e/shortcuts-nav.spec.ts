@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "./fixtures";
-import { cells, editor, fillCells, focusState, openApp, selectLanguage, sources } from "./helpers";
+import { cells, editor, fillCells, focusState, openApp, saveBadge, selectLanguage, sources, waitForNotebook } from "./helpers";
 
 async function setup(page: import("@playwright/test").Page, texts: string[]): Promise<void> {
   await openApp(page);
@@ -82,25 +82,41 @@ test.describe("editor and file shortcuts", () => {
     await expect(editor(page, 0)).toHaveValue("a\nb\nc");
   });
 
-  test("Ctrl+S downloads a .json notebook and Save -> reload -> Load restores cells and language", async ({ page }) => {
+  test("Ctrl+S saves to disk without a download and survives a reload", async ({ page }) => {
     await setup(page, ["first cell", "second cell"]);
     await selectLanguage(page, "go");
+    const downloads: string[] = [];
+    page.on("download", (d) => downloads.push(d.suggestedFilename()));
     await editor(page, 0).focus();
-    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Control+s")]);
+    await page.keyboard.press("Control+s");
+    await expect(saveBadge(page)).toHaveText("Saved");
+    expect(downloads).toEqual([]);
+
+    await page.reload();
+    await waitForNotebook(page);
+    await expect(cells(page)).toHaveCount(2);
+    expect(await sources(page)).toEqual(["first cell", "second cell"]);
+    await expect(page.getByLabel("Language")).toHaveValue("go");
+  });
+
+  test("Export .json downloads a clean notebook that Import .json restores", async ({ page }) => {
+    await setup(page, ["first cell", "second cell"]);
+    await selectLanguage(page, "go");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export .json" }).click()]);
     expect(download.suggestedFilename()).toMatch(/\.json$/);
-    const file = test.info().outputPath("saved-notebook.json");
+    const file = test.info().outputPath("exported-notebook.json");
     await download.saveAs(file);
     const saved = JSON.parse(await readFile(file, "utf8"));
+    expect(Object.keys(saved).sort()).toEqual(["cells", "language", "version"]);
     expect(saved.language).toBe("go");
     expect(saved.cells.map((c: { source: string }) => c.source)).toEqual(["first cell", "second cell"]);
 
     await openApp(page);
-    await page.reload();
-    await openApp(page);
     await expect(cells(page)).toHaveCount(1);
-    await page.getByLabel("Load notebook").setInputFiles(file);
+    await page.getByLabel("Import .json").setInputFiles(file);
     await expect(cells(page)).toHaveCount(2);
     expect(await sources(page)).toEqual(["first cell", "second cell"]);
     await expect(page.getByLabel("Language")).toHaveValue("go");
+    await expect(saveBadge(page)).not.toHaveText("Saving…");
   });
 });

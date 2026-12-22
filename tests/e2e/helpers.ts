@@ -4,14 +4,39 @@ export const cells = (page: Page): Locator => page.getByTestId("cell");
 export const editor = (page: Page, index: number): Locator => cells(page).nth(index).locator("textarea");
 export const outputOf = (page: Page, index: number): Locator => cells(page).nth(index).getByTestId("output");
 
-/** Opens the app and waits until React has hydrated the first cell. */
-export async function openApp(page: Page): Promise<void> {
-  await page.goto("/");
+/** Waits until React has hydrated the first cell of a notebook page. */
+export async function waitForNotebook(page: Page): Promise<void> {
   await page.waitForFunction(() => {
-    const el = document.querySelector("[data-cell-id=cell-initial] textarea");
+    const el = document.querySelector("[data-cell-id] textarea");
     return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
   });
 }
+
+/** Waits until React has hydrated the home page (the search box has its handlers attached). */
+export async function waitForHome(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const el = document.querySelector('input[aria-label="Search notebooks"]');
+    return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+  });
+}
+
+/** Creates a notebook in the (temporary) workspace through the real API and returns its id. */
+export async function createNotebook(page: Page, language = "c", title = "E2E notebook"): Promise<string> {
+  const res = await page.request.post("/api/projects", { headers: { "x-cellrun-request": "1" }, data: { title, language } });
+  expect(res.ok()).toBe(true);
+  return (await res.json()).project.id as string;
+}
+
+/** Creates a fresh saved notebook, opens it at /notebook/[id] and waits for hydration. Returns the id. */
+export async function openApp(page: Page, language = "c"): Promise<string> {
+  const id = await createNotebook(page, language);
+  await page.goto(`/notebook/${id}`);
+  await waitForNotebook(page);
+  return id;
+}
+
+/** The toolbar save badge. */
+export const saveBadge = (page: Page): Locator => page.getByRole("status", { name: "Save status" });
 
 /** Selects a language through the dropdown. */
 export async function selectLanguage(page: Page, language: string): Promise<void> {

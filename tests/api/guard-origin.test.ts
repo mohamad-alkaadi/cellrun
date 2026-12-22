@@ -42,3 +42,13 @@ describe("CELLRUN_ALLOWED_HOSTS", () => {
     }
   });
 });
+
+describe("checkLocalHost (server-rendered pages)", () => {
+  it("allows local hosts and blocks DNS-rebinding hosts", async () => {
+    const { checkLocalHost } = await import("@/lib/api/guard-origin");
+    expect(checkLocalHost(new Headers({ host: "localhost:3000" }))).toBeNull();
+    expect(checkLocalHost(new Headers({ host: "127.0.0.1:3100" }))).toBeNull();
+    expect(checkLocalHost(new Headers({ host: "evil.example" }))).toBe("Host not allowed.");
+    expect(checkLocalHost(new Headers())).toBe("Host not allowed.");
+  });
+});

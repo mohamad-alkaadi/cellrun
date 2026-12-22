@@ -103,7 +103,7 @@ test.describe("toolchains (mocked missing languages)", () => {
     const file = test.info().outputPath("rust.json");
     const nb = { version: 1, language: "rust", cells: [{ id: "r1", type: "code", source: 'println!("hi");' }] };
     await writeFile(file, JSON.stringify(nb));
-    await page.getByLabel("Load notebook").setInputFiles(file);
+    await page.getByLabel("Import .json").setInputFiles(file);
 
     await expect(page.getByText("Rust is not installed on this machine")).toBeVisible();
     await expect(page.getByRole("button", { name: "Run All" })).toBeDisabled();

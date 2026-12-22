@@ -115,7 +115,7 @@ describe("loaded notebook for a missing language", () => {
     setup(["rust"]);
     const nb = { version: 1, language: "rust", cells: [{ id: "a", type: "code", source: "let x = 1;" }] };
     const file = new File([JSON.stringify(nb)], "nb.json", { type: "application/json" });
-    await userEvent.upload(screen.getByLabelText("Load notebook"), file);
+    await userEvent.upload(screen.getByLabelText("Import .json"), file);
     expect(await screen.findByText(/Rust is not installed/)).toBeInTheDocument();
     expect(screen.getByLabelText("Code cell")).toHaveValue("let x = 1;");
     expect(screen.getByLabelText("Code cell")).toBeEnabled();

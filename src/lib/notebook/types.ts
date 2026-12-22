@@ -17,6 +17,9 @@ export interface Notebook {
   cells: Cell[];
 }
 
+/** The editable part of a notebook: what the cells and the language selector change. */
+export type NotebookDoc = Pick<Notebook, "language" | "cells">;
+
 /** Result of running one cell: either a runner result or an error message. */
 export interface CellOutput {
   result?: RunResult;

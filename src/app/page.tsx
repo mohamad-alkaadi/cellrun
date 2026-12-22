@@ -1,25 +1,22 @@
-import NotebookPage from "@/components/notebook/NotebookPage";
-import { ExecutionProvider } from "@/context/ExecutionContext";
-import { NotebookProvider } from "@/context/NotebookContext";
-import { ShortcutProvider } from "@/context/ShortcutContext";
+import { headers } from "next/headers";
+import PageMessage from "@/components/common/pages/PageMessage";
+import HomePage from "@/components/home/HomePage";
+import { HomeProvider } from "@/context/HomeContext";
 import { ToolchainProvider } from "@/context/ToolchainContext";
+import { checkLocalHost } from "@/lib/api/guard-origin";
+import { loadRecents } from "@/lib/home/load-recents";
 import { getLanguageAvailability } from "@/lib/runners/availability";
-import { pickInitialLanguage, toAvailabilityMap } from "@/lib/toolchains/status";
 
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const initial = await getLanguageAvailability();
-  const language = pickInitialLanguage(toAvailabilityMap(initial));
+  if (checkLocalHost(await headers())) return <PageMessage title="Not available" message="This page can only be opened from this computer." />;
+  const [availability, recents] = await Promise.all([getLanguageAvailability(), loadRecents()]);
   return (
-    <ToolchainProvider initial={initial}>
-      <NotebookProvider initialLanguage={language}>
-        <ExecutionProvider>
-          <ShortcutProvider>
-            <NotebookPage />
-          </ShortcutProvider>
-        </ExecutionProvider>
-      </NotebookProvider>
+    <ToolchainProvider initial={availability}>
+      <HomeProvider initial={recents}>
+        <HomePage />
+      </HomeProvider>
     </ToolchainProvider>
   );
 }

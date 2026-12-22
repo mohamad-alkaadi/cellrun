@@ -70,7 +70,7 @@ describe("NotebookPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Render" }));
     expect(document.querySelector("img")).toBeNull();
     expect(screen.getByText(/<img src=x/)).toBeInTheDocument();
-    const links = Array.from(document.querySelectorAll("a"));
+    const links = Array.from(document.querySelectorAll("main a"));
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["https://a.com/"]);
   });
 
@@ -84,7 +84,7 @@ describe("NotebookPage", () => {
 
   it("shows an error for an invalid notebook upload", async () => {
     setup();
-    const input = screen.getByLabelText("Load notebook");
+    const input = screen.getByLabelText("Import .json");
     await userEvent.upload(input, new File(['{"bad":true}'], "n.json", { type: "application/json" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Unexpected notebook fields|invalid/i);
   });

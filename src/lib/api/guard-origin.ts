@@ -57,3 +57,12 @@ export function checkLocalGet(headers: Headers): string | null {
   if (denied) return denied;
   return headers.get(CLIENT_HEADER) === "1" ? null : "Missing client header.";
 }
+
+/**
+ * Host-only check for server-rendered pages (blocks DNS-rebinding reads of notebook titles and source).
+ * @param headers - Request headers.
+ * @returns A short reason when the page must not render data, otherwise null.
+ */
+export function checkLocalHost(headers: Headers): string | null {
+  return isLocal(hostnameOf(headers.get("host"))) ? null : "Host not allowed.";
+}

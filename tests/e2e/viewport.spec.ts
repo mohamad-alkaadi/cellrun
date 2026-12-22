@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { editor, openApp, outputOf } from "./helpers";
+import { editor, openApp, outputOf, waitForHome } from "./helpers";
 
 const SIZES = [
   { name: "desktop", width: 1280, height: 800 },
@@ -12,9 +12,36 @@ const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const size of SIZES) {
-  test(`no horizontal overflow at ${size.name} (${size.width}x${size.height})`, async ({ page }) => {
+  test(`home has no horizontal overflow at ${size.name} (${size.width}x${size.height})`, async ({ page }) => {
+    for (let i = 0; i < 10; i++) {
+      await page.request.post("/api/projects", { headers: { "x-cellrun-request": "1" }, data: { title: `Overflow check with a very long notebook title ${"long ".repeat(8)}${i}`, language: "typescript" } });
+    }
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto("/");
+    await waitForHome(page);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole("button", { name: "See more" }).click();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.getByRole("button", { name: "+ New notebook" }).click();
+    await expect(page.getByRole("dialog", { name: "New notebook" })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Toolchains/ }).first().click();
+    await expect(page.getByRole("dialog", { name: "Install guide" })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Shortcuts" }).click();
+    await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: /^Actions for/ }).first().click();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+
+  test(`notebook has no horizontal overflow at ${size.name} (${size.width}x${size.height})`, async ({ page }) => {
     await page.setViewportSize({ width: size.width, height: size.height });
     await openApp(page);
+    await page.getByLabel("Notebook title").fill("A very long notebook title ".repeat(4));
     expect(await overflow(page)).toBeLessThanOrEqual(0);
 
     await page.getByLabel("Language").selectOption("javascript");

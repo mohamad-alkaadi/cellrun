@@ -17,6 +17,7 @@ export type FocusTarget = "editor" | "cell";
 export interface ShortcutDeps {
   nb: ReturnType<typeof useNotebook>;
   ex: ReturnType<typeof useExecution>;
+  save: () => Promise<void>;
   chordSince: number | null;
   helpOpen: boolean;
   activeId: string | null;
@@ -68,7 +69,7 @@ const ACTIONS: Record<ShortcutAction, ActionFn> = {
   runAll: (_id, d) => void d.ex.runAll(),
   runBefore: (id, d) => id && void d.ex.runBefore(id),
   runAfter: (id, d) => id && void d.ex.runAfter(id),
-  save: (_id, d) => d.nb.saveNotebook(),
+  save: (_id, d) => void d.save(),
   focusEditor: (id, d) => id && d.focusCell(id, "editor"),
   prevCell: step(-1),
   nextCell: step(1),

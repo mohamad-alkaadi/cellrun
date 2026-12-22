@@ -1,6 +1,6 @@
 # CellRun
 
-Local-first, Jupyter-style notebook runner for C, C++, Go, Rust, C#, Java, JavaScript and TypeScript (Phases 1–5).
+Local-first, Jupyter-style notebook runner for C, C++, Go, Rust, C#, Java, JavaScript and TypeScript.
 
 ```bash
 npm install
@@ -11,6 +11,26 @@ npm run build
 
 Requires `gcc` (C), `g++` (C++), `go` (Go), `rustc` (Rust), the .NET SDK `dotnet` (C#; tested with 10.0), a JDK with `javac` and `java` (Java; tested with 25) and Node 22.18+ (JavaScript/TypeScript) on the machine running the server.
 Go builds share a cache in `<tmpdir>/cellrun-gocache<uid>` (a cold cache needs ~5 s to compile the standard library). It is used only by the `go build` step, never by the executed program, and is only trusted if it is a real directory owned by the server user with mode 0700; otherwise a slower per-run cache is used.
+
+## Home launcher and workspace storage
+
+`/` is a Colab-style launcher: search, **+ New notebook**, **Import notebook**, a quick-start card per language (uninstalled languages are dimmed and open the install guide), **Recents** (Open, Rename, Export `.json`, Delete) and the toolchain status. Notebooks open at `/notebook/<id>`; `Ctrl+S` (or **Save**) writes them to disk, edits are also auto-saved 1.5 s after you stop typing, and the CellRun logo returns home.
+
+Notebooks live in a **workspace folder**: `$CELLRUN_WORKSPACE` if set, otherwise `~/CellRun` (never relative to the working directory, so a standalone build behaves the same). It is created on first use (mode `0700` on POSIX).
+
+- **Files are `nb-<uuid>.cellrun.json`.** The human title is stored only inside the JSON, so titles such as `a:b*c?` or `CON` never break a save. The file holds `{ format, id, title, revision, updatedAt, notebook }`; `notebook` is the same `{ version, language, cells }` document that **Export .json** downloads, and legacy exports from earlier phases import unchanged.
+- **Atomic writes.** Each save goes to a unique `.tmp` file in the same folder, is `fsync`ed, renamed over the target (short retry on `EBUSY`/`EPERM`/`EACCES` for Windows antivirus/sync locks) and the folder is `fsync`ed (POSIX). A failed save removes its temp file and the previous file stays intact. Stale `.tmp` files (older than 60 s) are swept on list/load.
+- **Two-tab safety.** Every file has a `revision` (starts at 1, +1 per save). `PUT /api/projects/<id>` needs `expectedRevision`; if the disk moved ahead it answers `409` with the disk `revision` / `updatedAt`, and the notebook shows **Reload from disk** / **Overwrite disk** (`overwrite: true`). Auto-save pauses while a conflict is open.
+- **Hardening.** Ids are allowlisted (`nb-<uuid>`), resolved paths must stay directly inside the workspace, and symlinked notebook files or a symlinked workspace folder are refused (symlinked parents such as `/var` on macOS are fine). Corrupt files are skipped and counted in the list. Errors (`ENOSPC`, `EROFS`, missing file, conflict) are mapped to fixed messages without host paths. All `/api/projects` routes use the same Host/Origin/Fetch-Metadata/client-header guard as `/api/execute`, send `Cache-Control: no-store` and cap body size; the server-rendered pages also refuse non-local Hosts.
+
+| Route | Purpose |
+| :-- | :-- |
+| `GET /api/projects` | List `{ id, title, language, cellCount, revision, updatedAt }`, newest first, plus a `skipped` count |
+| `POST /api/projects` | `{ title, language }` creates, `{ title, notebook }` imports |
+| `GET /api/projects/<id>` | Notebook plus metadata |
+| `PUT /api/projects/<id>` | Atomic save (`expectedRevision`, optional `overwrite`, optional `title`) |
+| `PATCH /api/projects/<id>` | Rename (`title`, `expectedRevision`) |
+| `DELETE /api/projects/<id>` | Delete the file |
 
 ### Rust
 
@@ -71,7 +91,7 @@ Auto means one setting per language. Breaking changes between standards (C17 vs 
 
 ## End-to-end tests (Playwright)
 
-`tests/e2e/` drives a real Chromium against the real server: all 8 languages, every Colab keyboard shortcut, the toolchain install guide and a responsive-overflow check. Any `console.error` or `pageerror` fails a test.
+`tests/e2e/` drives a real Chromium against the real server: all 8 languages, every Colab keyboard shortcut, the toolchain install guide, the home launcher flow (create, save, recents, rename, export, delete, two-tab 409) and a responsive-overflow check. Notebooks created by the tests go to a temporary `CELLRUN_WORKSPACE` that is emptied at the start of each run. Any `console.error` or `pageerror` fails a test.
 
 ```bash
 npx playwright install chromium   # once
@@ -94,4 +114,4 @@ Things to know before you do:
   because anyone who can reach the URL can run code on it.
 - Vercel's runtime has Node but normally no compilers; C, C++, Go, Rust, C# and Java cells need local toolchains and will
   report `gcc` / `g++` / `go` / `rustc` / `dotnet` / `javac is not installed` (exit code 127) there. JavaScript and TypeScript cells work (5 s run limit, route `maxDuration` is 30 s).
-- Nothing is stored server-side: notebooks are saved and loaded as `.json` files in the browser.
+- Notebooks are stored in the server's workspace folder (`CELLRUN_WORKSPACE`, default `~/CellRun`); on a read-only or ephemeral filesystem saving fails with a clear message, so point `CELLRUN_WORKSPACE` at a writable volume.

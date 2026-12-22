@@ -207,16 +207,14 @@ describe("editor ergonomics", () => {
     expect(editors()[0]).toHaveValue("x");
   });
 
-  it("Ctrl+S downloads the notebook instead of the browser dialog", async () => {
+  it("Ctrl+S is captured (no browser dialog) and never downloads a file", async () => {
     const create = vi.fn(() => "blob:x");
     vi.stubGlobal("URL", { createObjectURL: create, revokeObjectURL: vi.fn() });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     setup();
     await userEvent.click(editors()[0]);
     const notPrevented = fireEvent.keyDown(editors()[0], { key: "s", ctrlKey: true });
     expect(notPrevented).toBe(false);
-    expect(create).toHaveBeenCalledTimes(1);
-    click.mockRestore();
+    expect(create).not.toHaveBeenCalled();
   });
 });
 
