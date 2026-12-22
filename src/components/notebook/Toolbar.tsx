@@ -1,6 +1,7 @@
 import Button from "@/components/common/buttons/Button";
 import { useShortcuts } from "@/context/ShortcutContext";
 import ChordIndicator from "./ChordIndicator";
+import EditorPrefsToggles from "./EditorPrefsToggles";
 import FileMenu from "./FileMenu";
 import HomeLink from "./HomeLink";
 import LanguageSelect from "./LanguageSelect";
@@ -27,6 +28,7 @@ export default function Toolbar() {
         <RunControls />
         <FileMenu />
         <div className="flex items-center gap-2">
+          <EditorPrefsToggles />
           <Button onClick={openHelp}>Shortcuts</Button>
           <ChordIndicator />
         </div>

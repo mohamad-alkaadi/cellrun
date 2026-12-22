@@ -1,14 +1,15 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export const cells = (page: Page): Locator => page.getByTestId("cell");
-export const editor = (page: Page, index: number): Locator => cells(page).nth(index).locator("textarea");
+export const editor = (page: Page, index: number): Locator => cells(page).nth(index).locator(".cm-content");
 export const outputOf = (page: Page, index: number): Locator => cells(page).nth(index).getByTestId("output");
 
 /** Waits until React has hydrated the first cell of a notebook page. */
 export async function waitForNotebook(page: Page): Promise<void> {
   await page.waitForFunction(() => {
-    const el = document.querySelector("[data-cell-id] textarea");
-    return !!el && Object.keys(el).some((k) => k.startsWith("__reactProps"));
+    const card = document.querySelector("[data-cell-id]");
+    const ready = !!card?.querySelector(".cm-content");
+    return ready && !!card && Object.keys(card).some((k) => k.startsWith("__reactProps"));
   });
 }
 
@@ -55,7 +56,10 @@ export async function fillCells(page: Page, sources: string[]): Promise<void> {
 /** Source text of every cell, in order. */
 export async function sources(page: Page): Promise<string[]> {
   return page.locator("[data-cell-id]").evaluateAll((els) =>
-    els.map((el) => el.querySelector("textarea")?.value ?? el.textContent ?? ""),
+    els.map((el) => {
+      const lines = el.querySelectorAll(".cm-content .cm-line");
+      return lines.length ? Array.from(lines, (l) => l.textContent).join("\n") : (el.querySelector("textarea")?.value ?? el.textContent ?? "");
+    }),
   );
 }
 
@@ -65,7 +69,7 @@ export async function focusState(page: Page): Promise<{ index: number; mode: "ed
     const active = document.activeElement;
     const all = Array.from(document.querySelectorAll("[data-cell-id]"));
     const card = active?.closest("[data-cell-id]") ?? null;
-    const mode = active?.tagName === "TEXTAREA" ? "edit" : active === card ? "command" : "other";
+    const mode = active?.tagName === "TEXTAREA" || active?.classList.contains("cm-content") ? "edit" : active === card ? "command" : "other";
     return { index: card ? all.indexOf(card) : -1, mode };
   });
 }
@@ -83,4 +87,14 @@ export function trackExecute(page: Page): string[] {
     if (req.url().includes("/api/execute")) urls.push(req.url());
   });
   return urls;
+}
+
+/** Document text of a code cell (the lines of the CodeMirror editor joined with newlines). */
+export async function docText(page: Page, index: number): Promise<string> {
+  return cells(page).nth(index).locator(".cm-content .cm-line").evaluateAll((lines) => lines.map((l) => l.textContent).join("\n"));
+}
+
+/** Asserts a code cell's document text (polls until it matches). */
+export async function expectDoc(page: Page, index: number, text: string): Promise<void> {
+  await expect.poll(() => docText(page, index)).toBe(text);
 }

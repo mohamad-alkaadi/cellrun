@@ -86,6 +86,12 @@ Run the built app without installing the command: `node bin/cellrun.mjs --dir ./
 
 Go builds share a cache in `<tmpdir>/cellrun-gocache<uid>` (a cold cache needs ~5 s to compile the standard library). It is used only by the `go build` step, never by the executed program, and is only trusted if it is a real directory (on Linux/macOS also owned by the server user with mode 0700; Windows has no mode bits); otherwise a slower per-run cache is used.
 
+## Code editor
+
+Code cells use **CodeMirror 6** with syntax highlighting for all eight languages and fuzzy autocomplete (`prn` suggests `printf`) fed by symbols defined in **any** cell (comments and strings are ignored), named imports, the standard headers/packages you import, and a curated stdlib/keyword list. It opens while you type or with `Ctrl+Space`; `Enter`/`Tab` accepts. No language server is involved.
+
+`Ctrl+M L` toggles line numbers. The toolbar has **Vim** (off by default) and **Line #** toggles, remembered in a `cellrun_editor` cookie. With Vim on, `Esc` leaves Insert/Visual for Normal; `Esc` in Normal leaves to Cell Command mode. `Ctrl+M` chords and `Ctrl+/` keep working.
+
 ## Home launcher and workspace storage
 
 `/` is a Colab-style launcher: search, **+ New notebook**, **Import notebook**, a quick-start card per language (uninstalled languages are dimmed and open the install guide), **Recents** (Open, Rename, Export `.json`, Delete) and the toolchain status. Notebooks open at `/notebook/<id>`; `Ctrl+S` (or **Save**) writes them to disk, edits are also auto-saved 1.5 s after you stop typing, and the CellRun logo returns home.

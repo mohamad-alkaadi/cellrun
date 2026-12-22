@@ -23,6 +23,7 @@ export interface ShortcutDeps {
   activeId: string | null;
   setChordSince: (since: number | null) => void;
   toggleHelp: () => void;
+  toggleLineNumbers: () => void;
   focusCell: (id: string, target: FocusTarget) => void;
   queueFocus: (id: string, target: FocusTarget) => void;
 }
@@ -107,9 +108,11 @@ const CHORD_ACTIONS: Record<ChordCommand, ActionFn> = {
   moveDown: shift(1),
   toggleOutput: (id, d) => id && d.ex.toggleOutput(id),
   toggleHelp: (_id, d) => d.toggleHelp(),
+  toggleLineNumbers: (_id, d) => d.toggleLineNumbers(),
 };
 
-const isText = (t: EventTarget | null): boolean => t instanceof HTMLTextAreaElement;
+const isText = (t: EventTarget | null): boolean =>
+  t instanceof HTMLTextAreaElement || (t instanceof Element && t.closest(".cm-content") !== null);
 
 function cellIdOf(e: KeyboardEvent<HTMLElement>, d: ShortcutDeps): string | null {
   const el = e.target instanceof Element ? e.target.closest("[data-cell-id]") : null;

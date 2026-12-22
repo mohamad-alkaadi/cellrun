@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEditorPrefs } from "./EditorPrefsContext";
 import { useExecution } from "./ExecutionContext";
 import { useNotebook } from "./NotebookContext";
 import { useProject } from "./ProjectContext";
@@ -13,7 +14,7 @@ interface ShortcutContextValue {
   openHelp: () => void;
   closeHelp: () => void;
   cellRef: (id: string) => (el: HTMLElement | null) => void;
-  editorRef: (id: string) => (el: HTMLTextAreaElement | null) => void;
+  editorRef: (id: string) => (el: HTMLElement | null) => void;
   setActiveId: (id: string) => void;
   onRootKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
   onEditorKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
@@ -26,6 +27,7 @@ export function ShortcutProvider({ children }: { children: ReactNode }) {
   const nb = useNotebook();
   const ex = useExecution();
   const project = useProject();
+  const { toggleLineNumbers } = useEditorPrefs();
   const [chordSince, setChordSince] = useState<number | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export function ShortcutProvider({ children }: { children: ReactNode }) {
   };
 
   const deps: ShortcutDeps = {
-    nb, ex, save: project.save, chordSince, helpOpen, activeId, setChordSince, queueFocus, focusCell,
+    nb, ex, save: project.save, toggleLineNumbers, chordSince, helpOpen, activeId, setChordSince, queueFocus, focusCell,
     toggleHelp: helpOpen ? closeHelp : openHelp,
   };
   const value: ShortcutContextValue = {

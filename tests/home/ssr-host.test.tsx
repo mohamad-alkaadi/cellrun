@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let hostHeader = "";
-vi.mock("next/headers", () => ({ headers: async () => new Headers(hostHeader ? { host: hostHeader } : {}) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers(hostHeader ? { host: hostHeader } : {}) }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not-found"); } }));
 vi.mock("@/lib/home/load-recents", () => ({ loadRecents: async () => ({ projects: [], skipped: 0, error: null }) }));
 vi.mock("@/lib/runners/availability", () => ({ getLanguageAvailability: async () => [] }));

@@ -22,7 +22,7 @@ describe("Ctrl+M chord", () => {
       const step = stepChord(1000, key(k), 1200);
       expect(step).toEqual({ since: null, command, handled: true });
     }
-    expect(Object.keys(CHORD_KEYS).sort().join("")).toBe("abdhjkmoyz");
+    expect(Object.keys(CHORD_KEYS).sort().join("")).toBe("abdhjklmoyz");
   });
 
   it("accepts the second key while Ctrl is still held and uppercase letters", () => {

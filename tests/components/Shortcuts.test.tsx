@@ -4,23 +4,27 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import NotebookPage from "@/components/notebook/NotebookPage";
+import { EditorPrefsProvider } from "@/context/EditorPrefsContext";
 import { ExecutionProvider } from "@/context/ExecutionContext";
 import { NotebookProvider } from "@/context/NotebookContext";
 import { ShortcutProvider } from "@/context/ShortcutContext";
+import { cmSelect, cmSet, cmType, cmValue } from "../helpers/cm";
 import { mockExecute } from "../helpers/fake-runner";
 
 const setup = () =>
   render(
     <NotebookProvider>
       <ExecutionProvider>
-        <ShortcutProvider>
-          <NotebookPage />
-        </ShortcutProvider>
+        <EditorPrefsProvider>
+          <ShortcutProvider>
+            <NotebookPage />
+          </ShortcutProvider>
+        </EditorPrefsProvider>
       </ExecutionProvider>
     </NotebookProvider>,
   );
 
-const editors = () => screen.getAllByLabelText("Code cell") as HTMLTextAreaElement[];
+const editors = () => screen.getAllByLabelText("Code cell") as HTMLElement[];
 const cards = () => screen.getAllByTestId("cell");
 const chord = async (letter: string) => {
   await userEvent.keyboard("{Control>}m{/Control}");
@@ -105,8 +109,8 @@ describe("command mode", () => {
 
   it("does not treat k/j as navigation while typing", async () => {
     setup();
-    await userEvent.type(editors()[0], "kj");
-    expect(editors()[0]).toHaveValue("kj");
+    cmType(editors()[0], "kj");
+    expect(cmValue(editors()[0])).toBe("kj");
   });
 });
 
@@ -134,39 +138,39 @@ describe("Ctrl+M chords", () => {
     await userEvent.keyboard("b");
     now.mockRestore();
     expect(cards()).toHaveLength(1);
-    expect(editors()[0]).toHaveValue("b");
+    expect(cmValue(editors()[0])).toBe("b");
   });
 
   it("deletes with D and restores with Z", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "+ Code" }));
-    await userEvent.type(editors()[1], "second");
+    cmType(editors()[1], "second");
     await chord("d");
     expect(cards()).toHaveLength(1);
     await chord("z");
     expect(cards()).toHaveLength(2);
-    expect(editors()[1]).toHaveValue("second");
+    expect(cmValue(editors()[1])).toBe("second");
   });
 
   it("converts to Markdown and back to code", async () => {
     setup();
-    await userEvent.type(editors()[0], "# hi");
+    cmType(editors()[0], "# hi");
     await chord("m");
     expect(screen.queryByLabelText("Code cell")).toBeNull();
     expect(screen.getByRole("heading", { name: "hi" })).toBeInTheDocument();
     await chord("y");
-    expect(editors()[0]).toHaveValue("# hi");
+    expect(cmValue(editors()[0])).toBe("# hi");
   });
 
   it("moves the focused cell with K and J", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "+ Code" }));
-    await userEvent.type(editors()[1], "two");
+    cmType(editors()[1], "two");
     await chord("k");
-    expect(editors().map((e) => e.value)).toEqual(["two", ""]);
+    expect(editors().map(cmValue)).toEqual(["two", ""]);
     await waitFor(() => expect(editors()[0]).toHaveFocus());
     await chord("j");
-    expect(editors().map((e) => e.value)).toEqual(["", "two"]);
+    expect(editors().map(cmValue)).toEqual(["", "two"]);
   });
 
   it("toggles output with O", async () => {
@@ -188,23 +192,23 @@ describe("editor ergonomics", () => {
     setup();
     const box = editors()[0];
     await userEvent.click(box);
-    fireEvent.change(box, { target: { value: "a\nb" } });
-    box.setSelectionRange(0, 3);
+    cmSet(box, "a\nb");
+    cmSelect(box, 0, 3);
     await userEvent.keyboard("{Tab}");
-    expect(editors()[0]).toHaveValue("  a\n  b");
-    editors()[0].setSelectionRange(0, 7);
+    expect(cmValue(editors()[0])).toBe("  a\n  b");
+    cmSelect(editors()[0], 0, 7);
     await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(editors()[0]).toHaveValue("a\nb");
+    expect(cmValue(editors()[0])).toBe("a\nb");
   });
 
   it("Ctrl+/ toggles // comments", async () => {
     setup();
-    fireEvent.change(editors()[0], { target: { value: "x" } });
+    cmSet(editors()[0], "x");
     editors()[0].focus();
     await userEvent.keyboard("{Control>}/{/Control}");
-    expect(editors()[0]).toHaveValue("// x");
+    expect(cmValue(editors()[0])).toBe("// x");
     await userEvent.keyboard("{Control>}/{/Control}");
-    expect(editors()[0]).toHaveValue("x");
+    expect(cmValue(editors()[0])).toBe("x");
   });
 
   it("Ctrl+S is captured (no browser dialog) and never downloads a file", async () => {

@@ -14,6 +14,7 @@ export type ChordCommand =
   | "moveUp"
   | "moveDown"
   | "toggleOutput"
+  | "toggleLineNumbers"
   | "toggleHelp";
 
 /** Second-key to command table for the Ctrl+M chord. */
@@ -27,6 +28,7 @@ export const CHORD_KEYS: Record<string, ChordCommand> = {
   k: "moveUp",
   j: "moveDown",
   o: "toggleOutput",
+  l: "toggleLineNumbers",
   h: "toggleHelp",
 };
 

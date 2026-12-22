@@ -4,18 +4,22 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import NotebookPage from "@/components/notebook/NotebookPage";
+import { EditorPrefsProvider } from "@/context/EditorPrefsContext";
 import { ExecutionProvider } from "@/context/ExecutionContext";
 import { NotebookProvider } from "@/context/NotebookContext";
 import { ShortcutProvider } from "@/context/ShortcutContext";
+import { cmSelect, cmSet, cmType, cmValue } from "../helpers/cm";
 import { mockExecute } from "../helpers/fake-runner";
 
 const setup = () =>
   render(
     <NotebookProvider>
       <ExecutionProvider>
-        <ShortcutProvider>
-          <NotebookPage />
-        </ShortcutProvider>
+        <EditorPrefsProvider>
+          <ShortcutProvider>
+            <NotebookPage />
+          </ShortcutProvider>
+        </EditorPrefsProvider>
       </ExecutionProvider>
     </NotebookProvider>,
   );
@@ -26,7 +30,8 @@ describe("NotebookPage", () => {
   it("runs a cell with Shift+Enter and shows stdout, exit code and time", async () => {
     mockExecute({ stdout: "<b>hi</b>\n", stderr: "warn" });
     setup();
-    await userEvent.type(screen.getByLabelText("Code cell"), "x{Shift>}{Enter}{/Shift}");
+    cmType(screen.getByLabelText("Code cell"), "x");
+    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     expect(await screen.findByLabelText("stdout")).toHaveTextContent("<b>hi</b>");
     expect(screen.getByLabelText("stderr")).toHaveTextContent("warn");
     expect(screen.getByText(/exit code 0 · 12 ms/)).toBeInTheDocument();

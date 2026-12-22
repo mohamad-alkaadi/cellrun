@@ -1,7 +1,7 @@
 import os from "node:os";
 import { test, expect } from "./fixtures";
 import { LANGUAGE_CASES } from "./languages.data";
-import { cells, editor, fillCells, openApp, outputOf, selectLanguage } from "./helpers";
+import { cells, editor, fillCells, openApp, outputOf, selectLanguage, expectDoc } from "./helpers";
 
 const GENERIC_LEAKS = /\/tmp\/|\/var\/folders|\/home\/|\/Users\/|\.cache|\.nuget|\.dotnet|\/snap\/|\/usr\/lib\/jvm|\/opt\/|cellrun-|node_modules/i;
 
@@ -51,7 +51,7 @@ for (const lang of LANGUAGE_CASES) {
       leakChecks((await out.textContent()) ?? "");
       await page.getByRole("button", { name: "View generated source" }).click();
       leakChecks((await out.textContent()) ?? "");
-      await expect(editor(page, 1)).toHaveValue(lang.broken);
+      await expectDoc(page, 1, lang.broken);
     });
   });
 }

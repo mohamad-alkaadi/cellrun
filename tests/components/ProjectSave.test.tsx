@@ -3,11 +3,12 @@ import "../helpers/dom";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { cmSet, cmValue } from "../helpers/cm";
 import { installFakeProjects } from "../helpers/fake-projects";
 import { ID, renderProject, SAVED } from "../helpers/project-page";
 
 const badge = () => screen.getByRole("status", { name: "Save status" });
-const editor = () => screen.getByLabelText("Code cell") as HTMLTextAreaElement;
+const editor = () => screen.getByLabelText("Code cell") as HTMLElement;
 const puts = <T extends { method: string }>(calls: T[]) => calls.filter((c) => c.method === "PUT");
 
 afterEach(() => {
@@ -22,7 +23,7 @@ describe("saved notebook", () => {
     expect(screen.getByLabelText("Notebook title")).toHaveValue("My notebook");
     expect(badge()).toHaveTextContent("Saved");
     expect(screen.getByRole("link", { name: "CellRun home" })).toHaveAttribute("href", "/");
-    expect(editor()).toHaveValue("fmt.Println(1)");
+    expect(cmValue(editor())).toBe("fmt.Println(1)");
   });
 
   it("Ctrl+S sends PUT with the revision, shows Unsaved → Saved, and never downloads", async () => {
@@ -30,7 +31,7 @@ describe("saved notebook", () => {
     const create = vi.fn(() => "blob:x");
     vi.stubGlobal("URL", { createObjectURL: create, revokeObjectURL: vi.fn() });
     renderProject();
-    fireEvent.change(editor(), { target: { value: "changed" } });
+    cmSet(editor(), "changed");
     expect(badge()).toHaveTextContent("Unsaved");
     const notPrevented = fireEvent.keyDown(editor(), { key: "s", ctrlKey: true });
     expect(notPrevented).toBe(false);
@@ -48,7 +49,7 @@ describe("saved notebook", () => {
     vi.useFakeTimers();
     const server = installFakeProjects(ID, SAVED);
     renderProject();
-    for (const text of ["a", "ab", "abc"]) fireEvent.change(editor(), { target: { value: text } });
+    for (const text of ["a", "ab", "abc"]) cmSet(editor(), text);
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     expect(puts(server.calls)).toHaveLength(0);
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
@@ -71,7 +72,7 @@ describe("saved notebook", () => {
     const server = installFakeProjects(ID, SAVED);
     server.failWith = { status: 507, body: { error: "The disk is full. Free some space and try again.", code: "disk_full" } };
     renderProject();
-    fireEvent.change(editor(), { target: { value: "x" } });
+    cmSet(editor(), "x");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Save failed: The disk is full");
     expect(badge()).toHaveTextContent("Save failed");
@@ -89,7 +90,7 @@ describe("409 conflict", () => {
     const server = installFakeProjects(ID, SAVED);
     server.failWith = conflict;
     renderProject();
-    fireEvent.change(editor(), { target: { value: "mine" } });
+    cmSet(editor(), "mine");
     fireEvent.keyDown(editor(), { key: "s", ctrlKey: true });
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Disk version 5");
@@ -105,13 +106,13 @@ describe("409 conflict", () => {
     const server = installFakeProjects(ID, SAVED);
     server.failWith = conflict;
     renderProject();
-    fireEvent.change(editor(), { target: { value: "mine" } });
+    cmSet(editor(), "mine");
     fireEvent.keyDown(editor(), { key: "s", ctrlKey: true });
     await screen.findByRole("button", { name: "Reload from disk" });
     server.notebook = { version: 1, language: "rust", cells: [{ id: "d1", type: "code", source: "from disk" }] };
     server.revision = 5;
     await userEvent.click(screen.getByRole("button", { name: "Reload from disk" }));
-    await waitFor(() => expect(editor()).toHaveValue("from disk"));
+    await waitFor(() => expect(cmValue(editor())).toBe("from disk"));
     expect(screen.getByLabelText("Language")).toHaveValue("rust");
     expect(badge()).toHaveTextContent("Saved");
     server.failWith = null;
@@ -124,10 +125,10 @@ describe("409 conflict", () => {
     const server = installFakeProjects(ID, SAVED);
     server.failWith = conflict;
     renderProject();
-    fireEvent.change(editor(), { target: { value: "a" } });
+    cmSet(editor(), "a");
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(puts(server.calls)).toHaveLength(1);
-    fireEvent.change(editor(), { target: { value: "ab" } });
+    cmSet(editor(), "ab");
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
     expect(puts(server.calls)).toHaveLength(1);
   });
@@ -160,7 +161,7 @@ describe("file menu", () => {
     renderProject();
     const file = new File([JSON.stringify({ version: 1, language: "c", cells: [{ id: "z", type: "code", source: "int x;" }] })], "n.json");
     await userEvent.upload(screen.getByLabelText("Import .json"), file);
-    await waitFor(() => expect(editor()).toHaveValue("int x;"));
+    await waitFor(() => expect(cmValue(editor())).toBe("int x;"));
     expect(badge()).toHaveTextContent("Unsaved");
   });
 });

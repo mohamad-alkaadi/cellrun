@@ -5,22 +5,26 @@ import userEvent from "@testing-library/user-event";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import NotebookPage from "@/components/notebook/NotebookPage";
+import { EditorPrefsProvider } from "@/context/EditorPrefsContext";
 import { ExecutionProvider } from "@/context/ExecutionContext";
 import { NotebookProvider } from "@/context/NotebookContext";
 import { ShortcutProvider } from "@/context/ShortcutContext";
 import { createInitialCell, insertionIndex } from "@/lib/notebook/cells";
+import { cmSelect, cmSet, cmType, cmValue } from "../helpers/cm";
 import { mockExecute } from "../helpers/fake-runner";
 
 const page = (
   <NotebookProvider>
     <ExecutionProvider>
-      <ShortcutProvider>
-        <NotebookPage />
-      </ShortcutProvider>
+      <EditorPrefsProvider>
+        <ShortcutProvider>
+          <NotebookPage />
+        </ShortcutProvider>
+      </EditorPrefsProvider>
     </ExecutionProvider>
   </NotebookProvider>
 );
-const editors = () => screen.getAllByLabelText("Code cell") as HTMLTextAreaElement[];
+const editors = () => screen.getAllByLabelText("Code cell") as HTMLElement[];
 const ids = () => screen.getAllByTestId("cell").map((c) => c.getAttribute("data-cell-id"));
 const bodies = (fetchMock: ReturnType<typeof mockExecute>) =>
   fetchMock.mock.calls.map((call) => JSON.parse((call as unknown as [string, { body: string }])[1].body));
@@ -73,7 +77,7 @@ describe("Alt+Enter on the first cell", () => {
     expect(after[1]).not.toBe(original);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(bodies(fetchMock)[0]).toEqual({ language: "c", cellsUpToN: ["int y;"] });
-    expect(editors()[0]).toHaveValue("int y;");
+    expect(cmValue(editors()[0])).toBe("int y;");
     await waitFor(() => expect(editors()[1]).toHaveFocus());
   });
 
@@ -83,9 +87,9 @@ describe("Alt+Enter on the first cell", () => {
     await userEvent.click(screen.getByRole("button", { name: "+ Code" }));
     await userEvent.click(screen.getByRole("button", { name: "+ Code" }));
     const [a, b, c] = ids();
-    await userEvent.type(editors()[0], "A");
-    await userEvent.type(editors()[1], "B");
-    await userEvent.type(editors()[2], "C");
+    cmType(editors()[0], "A");
+    cmType(editors()[1], "B");
+    cmType(editors()[2], "C");
     await userEvent.click(editors()[1]);
     await userEvent.keyboard("{Alt>}{Enter}{/Alt}");
     expect(ids().filter((id) => id === a || id === b || id === c)).toEqual([a, b, c]);

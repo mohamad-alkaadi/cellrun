@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { cells, createNotebook, editor, openApp, saveBadge, waitForHome, waitForNotebook } from "./helpers";
+import { cells, createNotebook, editor, openApp, saveBadge, waitForHome, waitForNotebook, expectDoc } from "./helpers";
 
 const HEADERS = { "x-cellrun-request": "1" };
 /** App alerts only (Next adds its own route-announcer alert). */
@@ -40,7 +40,7 @@ test.describe("home launcher flow", () => {
     await rowFor(page, title).getByRole("link", { name: title }).click();
     await page.waitForURL(`**/notebook/${id}`);
     await waitForNotebook(page);
-    await expect(editor(page, 0)).toHaveValue('console.log("saved to disk");');
+    await expectDoc(page, 0, 'console.log("saved to disk");');
     await expect(page.getByLabel("Notebook title")).toHaveValue(title);
 
     await page.goto("/");
@@ -102,7 +102,7 @@ test.describe("home launcher flow", () => {
     await page.getByLabel("Import notebook file").setInputFiles(good);
     await page.waitForURL(/\/notebook\/nb-/);
     await waitForNotebook(page);
-    await expect(editor(page, 0)).toHaveValue('println!("legacy");');
+    await expectDoc(page, 0, 'println!("legacy");');
     await expect(page.getByLabel("Notebook title")).toHaveValue("Legacy Demo");
     await expect(page.getByLabel("Language")).toHaveValue("rust");
     await expect(saveBadge(page)).toHaveText("Saved");
@@ -140,7 +140,7 @@ test.describe("two tabs (optimistic concurrency)", () => {
     await expect(saveBadge(other)).toHaveText("Save failed");
 
     await other.getByRole("button", { name: "Reload from disk" }).click();
-    await expect(editor(other, 0)).toHaveValue("// from tab A");
+    await expectDoc(other, 0, "// from tab A");
     await expect(saveBadge(other)).toHaveText("Saved");
     await expect(banner).toHaveCount(0);
 

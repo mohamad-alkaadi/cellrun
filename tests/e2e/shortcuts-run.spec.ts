@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { cells, editor, fillCells, focusState, openApp, outputOf, selectLanguage } from "./helpers";
+import { cells, editor, fillCells, focusState, openApp, outputOf, selectLanguage, expectDoc } from "./helpers";
 
 async function setup(page: import("@playwright/test").Page, count: number): Promise<void> {
   await openApp(page);
@@ -26,7 +26,7 @@ test.describe("run shortcuts", () => {
     await expect(outputOf(page, 1)).toContainText("exit code 0");
     await expect(cells(page)).toHaveCount(3);
     await expect.poll(() => focusState(page)).toEqual({ index: 2, mode: "edit" });
-    await expect(editor(page, 2)).toHaveValue("");
+    await expectDoc(page, 2, "");
   });
 
   test("Shift+Enter works on the very first cell right after page load", async ({ page }) => {
@@ -55,9 +55,9 @@ test.describe("run shortcuts", () => {
     await page.keyboard.press("Alt+Enter");
     await expect(cells(page)).toHaveCount(4);
     await expect(outputOf(page, 0).getByLabel("stdout")).toHaveText("cell-1");
-    await expect(editor(page, 1)).toHaveValue("");
-    await expect(editor(page, 2)).toHaveValue('console.log("cell-2");');
-    await expect(editor(page, 3)).toHaveValue('console.log("cell-3");');
+    await expectDoc(page, 1, "");
+    await expectDoc(page, 2, 'console.log("cell-2");');
+    await expectDoc(page, 3, 'console.log("cell-3");');
     await expect.poll(() => focusState(page)).toEqual({ index: 1, mode: "edit" });
     await hasOutput(page, [0], 4);
   });

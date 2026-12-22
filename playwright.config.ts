@@ -8,11 +8,11 @@ const host = dev ? "localhost" : "127.0.0.1";
 /** Notebooks created by the tests live here, never in the real ~/CellRun. */
 export const E2E_WORKSPACE = path.join(os.tmpdir(), "cellrun-e2e-workspace");
 
-/** Real-browser E2E suite. Production standalone server by default; E2E_DEV=1 runs the smoke test on `next dev`. */
+/** Real-browser E2E suite. Production standalone server by default; E2E_DEV=1 runs the smoke and editor specs on `next dev`. */
 export default defineConfig({
   testDir: "tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
-  testMatch: dev ? /smoke\.spec\.ts/ : /.*\.spec\.ts/,
+  testMatch: dev ? /(smoke|editor)\.spec\.ts/ : /.*\.spec\.ts/,
   workers: 1,
   fullyParallel: false,
   timeout: 120_000,

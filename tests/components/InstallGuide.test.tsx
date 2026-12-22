@@ -4,11 +4,13 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import NotebookPage from "@/components/notebook/NotebookPage";
+import { EditorPrefsProvider } from "@/context/EditorPrefsContext";
 import { ExecutionProvider } from "@/context/ExecutionContext";
 import { NotebookProvider } from "@/context/NotebookContext";
 import { ShortcutProvider } from "@/context/ShortcutContext";
 import { ToolchainProvider } from "@/context/ToolchainContext";
 import { LANGUAGES } from "@/lib/runners/types";
+import { cmSelect, cmSet, cmType, cmValue } from "../helpers/cm";
 import { mockExecute } from "../helpers/fake-runner";
 
 const avail = (missing: string[]) =>
@@ -23,9 +25,11 @@ const setup = (missing: string[] = ["rust", "java"], language: "c" | "rust" = "c
     <ToolchainProvider initial={avail(missing)}>
       <NotebookProvider initialLanguage={language}>
         <ExecutionProvider>
-          <ShortcutProvider>
-            <NotebookPage />
-          </ShortcutProvider>
+          <EditorPrefsProvider>
+            <ShortcutProvider>
+              <NotebookPage />
+            </ShortcutProvider>
+          </EditorPrefsProvider>
         </ExecutionProvider>
       </NotebookProvider>
     </ToolchainProvider>,
@@ -104,7 +108,8 @@ describe("loaded notebook for a missing language", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/Rust is not installed/);
     expect(screen.getByRole("button", { name: "Run All" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
-    await userEvent.type(screen.getByLabelText("Code cell"), "x{Shift>}{Enter}{/Shift}");
+    cmType(screen.getByLabelText("Code cell"), "x");
+    await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
     expect(await screen.findByRole("alert")).toHaveTextContent(/not installed/);
     expect(fetchMock).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Open install guide" }));
@@ -117,7 +122,7 @@ describe("loaded notebook for a missing language", () => {
     const file = new File([JSON.stringify(nb)], "nb.json", { type: "application/json" });
     await userEvent.upload(screen.getByLabelText("Import .json"), file);
     expect(await screen.findByText(/Rust is not installed/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Code cell")).toHaveValue("let x = 1;");
+    expect(cmValue(screen.getByLabelText("Code cell"))).toBe("let x = 1;");
     expect(screen.getByLabelText("Code cell")).toBeEnabled();
     expect(screen.getByRole("button", { name: "Run All" })).toBeDisabled();
   });

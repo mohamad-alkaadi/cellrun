@@ -31,13 +31,14 @@ export const SHORTCUT_GROUPS: ShortcutGroupInfo[] = [
       { keys: "Ctrl+M M / Y", label: "Convert to Markdown / code" },
       { keys: "Ctrl+M K / J", label: "Move cell up / down" },
       { keys: "Ctrl+M O", label: "Toggle output" },
+      { keys: "Ctrl+M L", label: "Toggle line numbers in code cells" },
       { keys: "Ctrl+M H", label: "Show or hide this cheatsheet" },
     ],
   },
   {
     title: "Navigation",
     items: [
-      { keys: "Esc", label: "Leave the editor (command mode)" },
+      { keys: "Esc", label: "Leave the editor (command mode); with Vim on, Esc first returns to Normal mode" },
       { keys: "Enter", label: "Edit the selected cell (command mode)" },
       { keys: "↑ / ↓ or K / J", label: "Previous / next cell (command mode)" },
     ],
@@ -47,6 +48,7 @@ export const SHORTCUT_GROUPS: ShortcutGroupInfo[] = [
     items: [
       { keys: "Tab / Shift+Tab", label: "Indent / outdent line or selection" },
       { keys: "Ctrl+/", label: "Toggle // comment" },
+      { keys: "Ctrl+Space", label: "Open suggestions (Enter or Tab accepts)" },
       { keys: "Ctrl+S", label: "Save notebook" },
     ],
   },

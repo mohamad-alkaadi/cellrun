@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "./fixtures";
-import { cells, editor, fillCells, focusState, openApp, saveBadge, selectLanguage, sources, waitForNotebook } from "./helpers";
+import { cells, editor, fillCells, focusState, openApp, saveBadge, selectLanguage, sources, waitForNotebook, expectDoc } from "./helpers";
 
 async function setup(page: import("@playwright/test").Page, texts: string[]): Promise<void> {
   await openApp(page);
@@ -49,13 +49,13 @@ test.describe("editor and file shortcuts", () => {
     await setup(page, ["x"]);
     await editor(page, 0).focus();
     await page.keyboard.press("Tab");
-    await expect(editor(page, 0)).toHaveValue("x  ");
+    await expectDoc(page, 0, "x  ");
     await expect(editor(page, 0)).toBeFocused();
     await page.keyboard.press("Home");
     await page.keyboard.press("Tab");
-    await expect(editor(page, 0)).toHaveValue("  x  ");
+    await expectDoc(page, 0, "  x  ");
     await page.keyboard.press("Shift+Tab");
-    await expect(editor(page, 0)).toHaveValue("x  ");
+    await expectDoc(page, 0, "x  ");
   });
 
   test("Tab and Shift+Tab with a multi-line selection", async ({ page }) => {
@@ -63,23 +63,23 @@ test.describe("editor and file shortcuts", () => {
     await editor(page, 0).focus();
     await page.keyboard.press("Control+a");
     await page.keyboard.press("Tab");
-    await expect(editor(page, 0)).toHaveValue("  a\n  b\n  c");
+    await expectDoc(page, 0, "  a\n  b\n  c");
     await page.keyboard.press("Shift+Tab");
-    await expect(editor(page, 0)).toHaveValue("a\nb\nc");
+    await expectDoc(page, 0, "a\nb\nc");
   });
 
   test("Ctrl+/ toggles // on one line and on a selection", async ({ page }) => {
     await setup(page, ["a\nb\nc"]);
     await editor(page, 0).focus();
     await page.keyboard.press("Control+/");
-    await expect(editor(page, 0)).toHaveValue("a\nb\n// c");
+    await expectDoc(page, 0, "a\nb\n// c");
     await page.keyboard.press("Control+/");
-    await expect(editor(page, 0)).toHaveValue("a\nb\nc");
+    await expectDoc(page, 0, "a\nb\nc");
     await page.keyboard.press("Control+a");
     await page.keyboard.press("Control+/");
-    await expect(editor(page, 0)).toHaveValue("// a\n// b\n// c");
+    await expectDoc(page, 0, "// a\n// b\n// c");
     await page.keyboard.press("Control+/");
-    await expect(editor(page, 0)).toHaveValue("a\nb\nc");
+    await expectDoc(page, 0, "a\nb\nc");
   });
 
   test("Ctrl+S saves to disk without a download and survives a reload", async ({ page }) => {

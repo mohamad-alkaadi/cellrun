@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { cells, chord, editor, fillCells, focusState, openApp, outputOf, selectLanguage, sources } from "./helpers";
+import { cells, chord, editor, fillCells, focusState, openApp, outputOf, selectLanguage, sources, expectDoc } from "./helpers";
 
 const indicator = (page: import("@playwright/test").Page) => page.getByRole("status").filter({ hasText: "Ctrl+M…" });
 
@@ -42,7 +42,7 @@ test.describe("Ctrl+M chords", () => {
     await expect(cells(page).first().getByRole("heading", { name: "Title" })).toBeVisible();
     await chord(page, "y");
     await expect(cells(page).first().locator("p").first()).toHaveText("code");
-    await expect(editor(page, 0)).toHaveValue("# Title");
+    await expectDoc(page, 0, "# Title");
   });
 
   test("K moves the cell up and J moves it down", async ({ page }) => {
@@ -106,6 +106,6 @@ test.describe("Ctrl+M chords", () => {
     await page.waitForTimeout(1700);
     await page.keyboard.press("d");
     await expect(cells(page)).toHaveCount(2);
-    await expect(editor(page, 0)).toHaveValue("oned");
+    await expectDoc(page, 0, "oned");
   });
 });
