@@ -6,24 +6,36 @@ import type { Theme } from "../theme/theme";
 
 /** Colour set for one editor theme; every text colour is >= 4.5:1 on its own background. */
 interface Palette {
-  bg: string; ink: string; gutter: string; gutterActive: string; selection: string; activeLine: string;
+  bg: string; ink: string; gutter: string; gutterActive: string; selection: string; selectionBlur: string; activeLine: string;
   rule: string; accent: string; onAccent: string; tooltip: string; detail: string;
   keyword: string; string: string; number: string; comment: string; fn: string; type: string; operator: string; meta: string;
 }
 
 const DARK: Palette = {
-  bg: "#171916", ink: "#E8E5DC", gutter: "#8A877D", gutterActive: "#E8E5DC", selection: "#42391F", activeLine: "#1D201B",
+  bg: "#171916", ink: "#E8E5DC", gutter: "#8A877D", gutterActive: "#E8E5DC", selection: "#6B5326", selectionBlur: "#4A3D21", activeLine: "rgba(232, 229, 220, 0.05)",
   rule: "#2A2D28", accent: "#E68A38", onAccent: "#111210", tooltip: "#1E201C", detail: "#98958B",
   keyword: "#E68A38", string: "#8FCB9B", number: "#E9C46A", comment: "#8A877D", fn: "#7FB8D8", type: "#D6C6A3", operator: "#B8B5AB", meta: "#E48A82",
 };
 
 const LIGHT: Palette = {
-  bg: "#FBF9F4", ink: "#191815", gutter: "#6B675D", gutterActive: "#191815", selection: "#EBD9AE", activeLine: "#F4F1EA",
+  bg: "#FBF9F4", ink: "#191815", gutter: "#6B675D", gutterActive: "#191815", selection: "#EBC76B", selectionBlur: "#EAD9AC", activeLine: "rgba(25, 24, 21, 0.045)",
   rule: "#D5CFC2", accent: "#C8461E", onAccent: "#FFFFFF", tooltip: "#FBF9F4", detail: "#5D5950",
   keyword: "#B23A14", string: "#1F6B4E", number: "#8A5200", comment: "#6B675D", fn: "#1F5F8B", type: "#7A5A1E", operator: "#4A463E", meta: "#A8261E",
 };
 
 const MONO = 'ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace';
+
+/**
+ * Selection colours. CodeMirror's base theme paints `.cm-selectionBackground` through `&dark`/`&light`
+ * selectors (one class more specific than anything a user theme can write), so `!important` wins the cascade.
+ */
+function selectionRules(p: Palette): Record<string, Record<string, string>> {
+  return {
+    ".cm-selectionBackground": { backgroundColor: `${p.selectionBlur} !important` },
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: `${p.selection} !important` },
+    ".cm-content ::selection": { backgroundColor: p.selection },
+  };
+}
 
 function chrome(p: Palette, dark: boolean): Extension {
   return EditorView.theme(
@@ -32,11 +44,12 @@ function chrome(p: Palette, dark: boolean): Extension {
       "&.cm-focused": { outline: "none" },
       ".cm-scroller": { fontFamily: MONO, lineHeight: "1.6" },
       ".cm-content": { padding: "0.625rem 0", caretColor: p.accent, minHeight: "4.5rem" },
-      ".cm-line": { padding: "0 0.75rem" },
+      ".cm-line": { padding: "0 0.875rem" },
+      ".cm-gutterElement": { padding: "0 0.5rem 0 0.625rem" },
       ".cm-activeLine": { backgroundColor: p.activeLine },
       ".cm-gutters": { backgroundColor: p.bg, color: p.gutter, border: "none", borderRight: `1px solid ${p.rule}` },
       ".cm-activeLineGutter": { backgroundColor: p.activeLine, color: p.gutterActive },
-      ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": { backgroundColor: p.selection },
+      ...selectionRules(p),
       ".cm-cursor": { borderLeftColor: p.accent, borderLeftWidth: "2px" },
       ".cm-fat-cursor": { backgroundColor: `${p.accent} !important`, color: `${p.onAccent} !important` },
       ".cm-tooltip": { backgroundColor: p.tooltip, border: `1px solid ${p.rule}`, color: p.ink, borderRadius: "2px" },

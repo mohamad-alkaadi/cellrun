@@ -9,13 +9,15 @@ interface EditorPrefsContextValue {
   prefs: EditorPrefs;
   toggleVim: () => void;
   toggleLineNumbers: () => void;
+  toggleAutoClose: () => void;
+  toggleSuggestions: () => void;
   /** Lets mounted editors react to a change without re-creating themselves. */
   subscribe: (listener: Listener) => () => void;
 }
 
 const EditorPrefsContext = createContext<EditorPrefsContextValue | null>(null);
 
-/** Holds the editor preferences (Vim, line numbers); the initial value comes from a cookie read on the server. */
+/** Holds the editor preferences (Vim, line numbers, auto-close, suggestions); the initial value comes from a cookie read on the server. */
 export function EditorPrefsProvider({ children, initial = DEFAULT_PREFS }: { children: ReactNode; initial?: EditorPrefs }) {
   const [prefs, setPrefs] = useState(initial);
   const current = useRef(initial);
@@ -37,6 +39,8 @@ export function EditorPrefsProvider({ children, initial = DEFAULT_PREFS }: { chi
     subscribe,
     toggleVim: () => update({ vim: !current.current.vim }),
     toggleLineNumbers: () => update({ lineNumbers: !current.current.lineNumbers }),
+    toggleAutoClose: () => update({ autoCloseBrackets: !current.current.autoCloseBrackets }),
+    toggleSuggestions: () => update({ suggestions: !current.current.suggestions }),
   };
   return <EditorPrefsContext.Provider value={value}>{children}</EditorPrefsContext.Provider>;
 }

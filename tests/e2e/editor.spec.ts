@@ -2,6 +2,12 @@ import { test, expect } from "./fixtures";
 import { cells, chord, docText, editor, expectDoc, focusState, openApp, selectLanguage, waitForNotebook } from "./helpers";
 
 const popup = (page: import("@playwright/test").Page) => page.locator(".cm-tooltip-autocomplete");
+/** CodeMirror ignores Enter/Tab for `interactionDelay` (75 ms) after the popup opens, so wait it out before accepting. */
+async function popupAcceptable(page: import("@playwright/test").Page, label: string): Promise<void> {
+  await expect(popup(page)).toContainText(label);
+  await expect(popup(page).locator("li[aria-selected]")).toBeVisible();
+  await page.waitForTimeout(150);
+}
 const vimPill = (page: import("@playwright/test").Page) => page.getByRole("status", { name: "Vim mode" });
 
 test.describe("CodeMirror editor", () => {
@@ -9,7 +15,7 @@ test.describe("CodeMirror editor", () => {
     await openApp(page, "c");
     await editor(page, 0).click();
     await page.keyboard.type("prn");
-    await expect(popup(page)).toContainText("printf");
+    await popupAcceptable(page, "printf");
     await page.keyboard.press("Enter");
     await expectDoc(page, 0, "printf");
   });
@@ -21,7 +27,7 @@ test.describe("CodeMirror editor", () => {
     await page.getByRole("button", { name: "+ Code" }).click();
     await editor(page, 1).click();
     await page.keyboard.type("myHel");
-    await expect(popup(page)).toContainText("myHelperValue");
+    await popupAcceptable(page, "myHelperValue");
     await page.keyboard.press("Tab");
     await expectDoc(page, 1, "myHelperValue");
   });

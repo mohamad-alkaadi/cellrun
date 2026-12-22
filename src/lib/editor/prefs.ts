@@ -5,28 +5,38 @@ export const PREFS_COOKIE = "cellrun_editor";
 export interface EditorPrefs {
   vim: boolean;
   lineNumbers: boolean;
+  /** Insert matching closing brackets/quotes at an empty caret. */
+  autoCloseBrackets: boolean;
+  /** Open the autocomplete popup while typing. */
+  suggestions: boolean;
 }
 
-/** Defaults for first-time users: standard editing, no line numbers. */
-export const DEFAULT_PREFS: EditorPrefs = { vim: false, lineNumbers: false };
+/** Defaults for first-time users: standard editing, no line numbers, auto-close and suggestions on. */
+export const DEFAULT_PREFS: EditorPrefs = { vim: false, lineNumbers: false, autoCloseBrackets: true, suggestions: true };
 
 /**
- * Parses the cookie value (`vim=1&ln=0`); anything unknown or malformed falls back to the defaults.
+ * Parses the cookie value (`vim=1&ln=0&cb=1&sg=1`); anything unknown or malformed falls back to the defaults.
  * @param value - Raw cookie value or undefined.
  * @returns Safe preferences.
  */
 export function parsePrefs(value: string | undefined): EditorPrefs {
   const params = new URLSearchParams(typeof value === "string" ? value.slice(0, 64) : "");
-  return { vim: params.get("vim") === "1", lineNumbers: params.get("ln") === "1" };
+  return {
+    vim: params.get("vim") === "1",
+    lineNumbers: params.get("ln") === "1",
+    autoCloseBrackets: params.get("cb") !== "0",
+    suggestions: params.get("sg") !== "0",
+  };
 }
 
 /**
  * Serializes preferences into the cookie value.
  * @param prefs - Preferences to store.
- * @returns A value such as `vim=1&ln=0`.
+ * @returns A value such as `vim=1&ln=0&cb=1&sg=1`.
  */
 export function serializePrefs(prefs: EditorPrefs): string {
-  return `vim=${prefs.vim ? 1 : 0}&ln=${prefs.lineNumbers ? 1 : 0}`;
+  const bit = (on: boolean): number => (on ? 1 : 0);
+  return `vim=${bit(prefs.vim)}&ln=${bit(prefs.lineNumbers)}&cb=${bit(prefs.autoCloseBrackets)}&sg=${bit(prefs.suggestions)}`;
 }
 
 /**

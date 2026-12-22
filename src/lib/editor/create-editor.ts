@@ -1,16 +1,17 @@
-import { autocompletion, completionKeymap } from "@codemirror/autocomplete";
+import { completionKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { indentUnit } from "@codemirror/language";
-import { Annotation, Compartment, EditorState, type Extension } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, type Extension, type StateEffect } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import type { Language } from "../runners/types";
-import { notebookCompletions } from "./completion-source";
+import { bracketsExtension, suggestExtension } from "./assist";
 import { lineEditKeys, notebookKeys } from "./keys";
 import { languageExtension } from "./languages";
 import type { EditorPrefs } from "./prefs";
 import type { Theme } from "../theme/theme";
 import { themeExtension } from "./theme";
 import { vimExtension } from "./vim";
+import { wrapSelectionInput } from "./wrap-selection";
 
 /** Host callbacks wired by the React component. */
 export interface EditorHooks {
@@ -51,7 +52,7 @@ function baseExtensions(init: EditorInit): Extension[] {
 /** A mounted editor with the pieces the React layer needs. */
 export interface EditorHandle {
   view: EditorView;
-  /** Reconfigures Vim and line numbers in place (no remount, content and undo history stay). */
+  /** Reconfigures Vim, line numbers, auto-close and suggestions in place (no remount, content and undo history stay). */
   applyPrefs: (prefs: EditorPrefs) => void;
   /** Swaps the light/dark theme in place (no remount, content, cursor and undo history stay). */
   applyTheme: (theme: Theme) => void;
@@ -63,6 +64,17 @@ interface Slots {
   vim: Compartment;
   line: Compartment;
   theme: Compartment;
+  brackets: Compartment;
+  suggest: Compartment;
+}
+
+function prefEffects(slots: Slots, p: EditorPrefs, init: EditorInit): StateEffect<unknown>[] {
+  return [
+    slots.vim.reconfigure(vimExtension(p.vim)),
+    slots.line.reconfigure(lines(p.lineNumbers)),
+    slots.brackets.reconfigure(bracketsExtension(p.autoCloseBrackets)),
+    slots.suggest.reconfigure(suggestExtension(p.suggestions, init.hooks.getSources, init.language)),
+  ];
 }
 
 function changeListener(init: EditorInit): Extension {
@@ -75,7 +87,9 @@ function buildExtensions(init: EditorInit, slots: Slots): Extension[] {
   return [
     notebookKeys(init.hooks),
     lineEditKeys(),
-    autocompletion({ override: [notebookCompletions(init.hooks.getSources, init.language)], icons: false }),
+    wrapSelectionInput(),
+    slots.brackets.of(bracketsExtension(init.prefs.autoCloseBrackets)),
+    slots.suggest.of(suggestExtension(init.prefs.suggestions, init.hooks.getSources, init.language)),
     slots.vim.of(vimExtension(init.prefs.vim)),
     slots.line.of(lines(init.prefs.lineNumbers)),
     slots.theme.of(themeExtension(init.theme)),
@@ -91,12 +105,12 @@ function buildExtensions(init: EditorInit, slots: Slots): Extension[] {
  * @returns The handle; call `handle.view.destroy()` to unmount.
  */
 export function createEditor(parent: HTMLElement, init: EditorInit): EditorHandle {
-  const slots = { vim: new Compartment(), line: new Compartment(), theme: new Compartment() };
+  const slots = { vim: new Compartment(), line: new Compartment(), theme: new Compartment(), brackets: new Compartment(), suggest: new Compartment() };
   const state = EditorState.create({ doc: init.doc, extensions: buildExtensions(init, slots) });
   const view = new EditorView({ parent, state });
   return {
     view,
-    applyPrefs: (p) => view.dispatch({ effects: [slots.vim.reconfigure(vimExtension(p.vim)), slots.line.reconfigure(lines(p.lineNumbers))] }),
+    applyPrefs: (p) => view.dispatch({ effects: prefEffects(slots, p, init) }),
     applyTheme: (theme) => view.dispatch({ effects: slots.theme.reconfigure(themeExtension(theme)) }),
     syncDoc: (text) => {
       const doc = view.state.doc;

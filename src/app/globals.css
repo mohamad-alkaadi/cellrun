@@ -77,9 +77,21 @@
   background-size: 22px 22px;
 }
 
-/* Notebook margin rule: a single faint vermilion/amber line in the left margin of the page. */
+/*
+ * Notebook margin rule: one faint vermilion/amber line, drawn only where the index sits in its own column (sm+).
+ * Layout: main padding 1.5rem + index column 2.25rem, then a 0.75rem gap whose centre (4.125rem) holds the rule,
+ * so digits end 0.375rem left of it and the cell body starts 0.375rem right of it.
+ */
 @utility bg-margin-rule {
-  background-image: linear-gradient(to right, transparent 3.25rem, color-mix(in oklab, var(--c-accent) 35%, transparent) 3.25rem, color-mix(in oklab, var(--c-accent) 35%, transparent) calc(3.25rem + 1px), transparent calc(3.25rem + 1px));
+  @media (min-width: 40rem) {
+    background-image: linear-gradient(to right, transparent 4.125rem, color-mix(in oklab, var(--c-accent) 35%, transparent) 4.125rem, color-mix(in oklab, var(--c-accent) 35%, transparent) calc(4.125rem + 1px), transparent calc(4.125rem + 1px));
+  }
+}
+
+/* Markdown <textarea> selection: visible on the sheet background in both themes. */
+textarea::selection {
+  background: color-mix(in oklab, var(--c-accent) 38%, transparent);
+  color: var(--c-ink);
 }
 
 /* Tactile keycap: bottom lip, monospace micro-caps. */

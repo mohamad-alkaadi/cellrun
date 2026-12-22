@@ -8,7 +8,7 @@ import { EditorPrefsProvider } from "@/context/EditorPrefsContext";
 import { ExecutionProvider } from "@/context/ExecutionContext";
 import { NotebookProvider } from "@/context/NotebookContext";
 import { ShortcutProvider } from "@/context/ShortcutContext";
-import type { EditorPrefs } from "@/lib/editor/prefs";
+import { DEFAULT_PREFS, type EditorPrefs } from "@/lib/editor/prefs";
 import { cmType, cmValue } from "../helpers/cm";
 
 const setup = (prefs?: EditorPrefs) =>
@@ -60,7 +60,7 @@ describe("CodeMirror cell editor", () => {
   });
 
   it("Esc leaves a normal editor; with Vim on the first Esc only returns to Normal", async () => {
-    setup({ vim: true, lineNumbers: false });
+    setup({ ...DEFAULT_PREFS, vim: true });
     await userEvent.click(editor());
     await userEvent.keyboard("i");
     expect(screen.getByRole("status", { name: "Vim mode" })).toHaveTextContent("INSERT");
@@ -72,7 +72,7 @@ describe("CodeMirror cell editor", () => {
   });
 
   it("Ctrl+M chords are not swallowed by Vim", async () => {
-    setup({ vim: true, lineNumbers: false });
+    setup({ ...DEFAULT_PREFS, vim: true });
     await userEvent.click(editor());
     await userEvent.keyboard("{Control>}m{/Control}b");
     expect(screen.getAllByTestId("cell")).toHaveLength(2);
