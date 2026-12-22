@@ -6,7 +6,7 @@ import { EditorView, keymap } from "@codemirror/view";
 import { CHORD_KEYS, isChordActive, isChordStart } from "../shortcuts/chord";
 import { matchEditorKey, matchShortcut } from "../shortcuts/bindings";
 import { isModifierKey } from "../shortcuts/keys";
-import { currentVimMode } from "./vim";
+import { currentVimMode, hasPendingVimInput } from "./vim";
 
 /** Callbacks the key layer needs from the host component. */
 export interface KeyHooks {
@@ -34,7 +34,7 @@ function escapeAction(e: KeyboardEvent, view: EditorView, hooks: KeyHooks): bool
   if (matchEditorKey(e) !== "escape") return false;
   const mode = currentVimMode(view);
   closeCompletion(view); // an open popup never costs an extra Esc
-  if (mode !== null && mode !== "normal") return false;
+  if (mode !== null && (mode !== "normal" || hasPendingVimInput(view))) return false; // Vim cancels first
   hooks.onEscape();
   return true;
 }

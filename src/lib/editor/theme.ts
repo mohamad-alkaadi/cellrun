@@ -37,6 +37,15 @@ function selectionRules(p: Palette): Record<string, Record<string, string>> {
   };
 }
 
+/** Bottom panel used by Vim's `:` / `/` prompt and its status messages (themed, clear of the mode pill). */
+function panelRules(p: Palette): Record<string, Record<string, string>> {
+  return {
+    ".cm-panels": { backgroundColor: p.tooltip, color: p.ink, borderTop: `1px solid ${p.rule}` },
+    ".cm-vim-panel": { fontFamily: MONO, fontSize: "0.75rem", padding: "0.125rem 0.875rem", paddingRight: "6rem" },
+    ".cm-vim-panel input": { color: p.ink, caretColor: p.accent, fontFamily: MONO, flex: "1 1 auto", minWidth: "0" },
+  };
+}
+
 function chrome(p: Palette, dark: boolean): Extension {
   return EditorView.theme(
     {
@@ -52,6 +61,7 @@ function chrome(p: Palette, dark: boolean): Extension {
       ...selectionRules(p),
       ".cm-cursor": { borderLeftColor: p.accent, borderLeftWidth: "2px" },
       ".cm-fat-cursor": { backgroundColor: `${p.accent} !important`, color: `${p.onAccent} !important` },
+      ...panelRules(p),
       ".cm-tooltip": { backgroundColor: p.tooltip, border: `1px solid ${p.rule}`, color: p.ink, borderRadius: "2px" },
       ".cm-tooltip-autocomplete ul": { fontFamily: MONO },
       ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: p.accent, color: p.onAccent },

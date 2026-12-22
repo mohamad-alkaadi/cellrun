@@ -18,7 +18,7 @@ export type FocusTarget = "editor" | "cell";
 export interface ShortcutDeps {
   nb: ReturnType<typeof useNotebook>;
   ex: ReturnType<typeof useExecution>;
-  save: () => Promise<void>;
+  save: () => Promise<unknown>;
   chordSince: number | null;
   helpOpen: boolean;
   activeId: string | null;

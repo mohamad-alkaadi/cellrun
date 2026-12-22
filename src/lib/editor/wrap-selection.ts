@@ -1,5 +1,6 @@
 import { EditorSelection, Prec, type EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { currentVimMode } from "./vim";
 
 /** Opening delimiter -> closing delimiter for every pair that wraps a selection. */
 export const WRAP_PAIRS: Readonly<Record<string, string>> = {
@@ -28,12 +29,15 @@ export function wrapSelectionSpec(state: EditorState, open: string): Transaction
 
 /**
  * Typing an opening delimiter over a selection wraps it instead of replacing it.
- * Independent of the auto-close preference, so it always works (also with Vim insert mode).
+ * Independent of the auto-close preference. With Vim on it only acts in Insert mode, so `(`, `{`, `"` ...
+ * stay motions and register prefixes in Normal and Visual modes.
  * @returns The extension (highest priority over `closeBrackets`).
  */
 export function wrapSelectionInput(): Extension {
   return Prec.highest(
     EditorView.inputHandler.of((view, _from, _to, text) => {
+      const mode = currentVimMode(view);
+      if (mode !== null && mode !== "insert") return false;
       const spec = wrapSelectionSpec(view.state, text);
       if (!spec) return false;
       view.dispatch(spec);

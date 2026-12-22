@@ -1,11 +1,13 @@
 import { useCallback, useRef, useState } from "react";
 import { useEditorPrefs } from "@/context/EditorPrefsContext";
 import { useNotebook } from "@/context/NotebookContext";
+import { useProject } from "@/context/ProjectContext";
 import { useShortcuts } from "@/context/ShortcutContext";
 import { useTheme } from "@/context/ThemeContext";
 import type { EditorHandle } from "@/lib/editor/create-editor";
 import { mountEditor } from "@/lib/editor/mount-editor";
 import type { VimMode } from "@/lib/editor/vim";
+import { vimHostFrom } from "@/lib/editor/vim-ex";
 import type { Cell } from "@/lib/notebook/types";
 import VimModePill from "./VimModePill";
 
@@ -18,11 +20,12 @@ export default function CodeEditor({ cell }: { cell: Cell }) {
   const { editorRef } = useShortcuts();
   const { prefs, subscribe } = useEditorPrefs();
   const { theme, subscribe: subscribeTheme } = useTheme();
+  const project = useProject();
   const [mode, setMode] = useState<VimMode | null>(null);
   const handle = useRef<EditorHandle | null>(null);
   const emitted = useRef(cell.source);
-  const latest = useRef({ cell, cells, language, editCell, editorRef, prefs, subscribe, theme, subscribeTheme });
-  latest.current = { cell, cells, language, editCell, editorRef, prefs, subscribe, theme, subscribeTheme };
+  const latest = useRef({ cell, cells, language, editCell, editorRef, prefs, subscribe, theme, subscribeTheme, project });
+  latest.current = { cell, cells, language, editCell, editorRef, prefs, subscribe, theme, subscribeTheme, project };
   if (handle.current && cell.source !== emitted.current) {
     emitted.current = cell.source;
     handle.current.syncDoc(cell.source);
@@ -31,12 +34,14 @@ export default function CodeEditor({ cell }: { cell: Cell }) {
   const mount = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
     const l = latest.current;
+    const leave = () => el.closest<HTMLElement>("[data-cell-id]")?.focus();
     return mountEditor(el, {
       doc: l.cell.source, language: l.language, prefs: l.prefs, label: "Code cell",
       hooks: {
         getSources: () => latest.current.cells.filter((c) => c.type === "code").map((c) => c.source),
         onChange: (text) => ((emitted.current = text), latest.current.editCell(l.cell.id, text)),
-        onEscape: () => el.closest<HTMLElement>("[data-cell-id]")?.focus(),
+        onEscape: leave,
+        vimHost: vimHostFrom(() => latest.current.project, leave),
       },
       theme: l.theme,
       subscribe: l.subscribe,

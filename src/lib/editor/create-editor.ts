@@ -11,6 +11,7 @@ import type { EditorPrefs } from "./prefs";
 import type { Theme } from "../theme/theme";
 import { themeExtension } from "./theme";
 import { vimExtension } from "./vim";
+import { bindVimHost, type VimHost } from "./vim-ex";
 import { wrapSelectionInput } from "./wrap-selection";
 
 /** Host callbacks wired by the React component. */
@@ -18,6 +19,8 @@ export interface EditorHooks {
   getSources: () => string[];
   onChange: (text: string) => void;
   onEscape: () => void;
+  /** Notebook callbacks for Vim `:w`, `:q`, `:wq`, `ZZ` ... (omitted for editors without a notebook). */
+  vimHost?: VimHost;
 }
 
 /** What an editor is created from. */
@@ -108,6 +111,7 @@ export function createEditor(parent: HTMLElement, init: EditorInit): EditorHandl
   const slots = { vim: new Compartment(), line: new Compartment(), theme: new Compartment(), brackets: new Compartment(), suggest: new Compartment() };
   const state = EditorState.create({ doc: init.doc, extensions: buildExtensions(init, slots) });
   const view = new EditorView({ parent, state });
+  if (init.hooks.vimHost) bindVimHost(view, init.hooks.vimHost);
   return {
     view,
     applyPrefs: (p) => view.dispatch({ effects: prefEffects(slots, p, init) }),
