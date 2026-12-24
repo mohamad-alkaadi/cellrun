@@ -1,34 +1,39 @@
 import type { Block } from "@/lib/markdown/parse";
+import MarkdownBlocks from "./MarkdownBlocks";
 import MarkdownInlines from "./MarkdownInlines";
+import MarkdownList from "./MarkdownList";
+import MarkdownTable from "./MarkdownTable";
 
-const HEADING_SIZES = ["", "text-2xl", "text-xl", "text-lg", "text-base", "text-sm", "text-sm"];
+const HEADING_SIZES = ["", "text-3xl", "text-2xl", "text-xl", "text-lg", "text-base", "text-sm"];
 
-/** Renders one block-level Markdown node. */
+/** Renders one block-level Markdown node. Spaces and line breaks of paragraphs are kept as written. */
 export default function MarkdownBlock({ block }: { block: Block }) {
-  if (block.kind === "heading") {
-    return (
-      <p role="heading" aria-level={block.level} className={`font-display font-bold tracking-tight ${HEADING_SIZES[block.level]}`}>
-        <MarkdownInlines nodes={block.inlines} />
-      </p>
-    );
+  switch (block.kind) {
+    case "heading":
+      return (
+        <p role="heading" aria-level={block.level} className={`font-display font-bold tracking-tight ${HEADING_SIZES[block.level]}`}>
+          <MarkdownInlines nodes={block.inlines} />
+        </p>
+      );
+    case "list":
+      return <MarkdownList block={block} />;
+    case "table":
+      return <MarkdownTable block={block} />;
+    case "quote":
+      return (
+        <blockquote className="border-l-[3px] border-rule pl-3 text-graphite">
+          <MarkdownBlocks blocks={block.blocks} />
+        </blockquote>
+      );
+    case "code":
+      return <pre data-lang={block.lang || undefined} className="overflow-x-auto rounded-[2px] border border-rule bg-well p-2 font-mono text-sm">{block.text}</pre>;
+    case "hr":
+      return <hr className="border-rule" />;
+    default:
+      return (
+        <p className="whitespace-pre-wrap">
+          <MarkdownInlines nodes={block.inlines} />
+        </p>
+      );
   }
-  if (block.kind === "list") {
-    return (
-      <ul className="list-disc pl-6">
-        {block.items.map((item, i) => (
-          <li key={i}>
-            <MarkdownInlines nodes={item} />
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  if (block.kind === "code") {
-    return <pre className="overflow-x-auto rounded-[2px] border border-rule bg-well p-2 font-mono text-sm">{block.text}</pre>;
-  }
-  return (
-    <p>
-      <MarkdownInlines nodes={block.inlines} />
-    </p>
-  );
 }

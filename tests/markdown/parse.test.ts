@@ -36,11 +36,11 @@ describe("parseMarkdown", () => {
   it("parses headings, lists, paragraphs and fences", () => {
     const blocks = parseMarkdown("# Title\n\npara one\nstill one\n\n- a\n- b\n\n```\ncode <b>\n```");
     expect(blocks.map((b) => b.kind)).toEqual(["heading", "paragraph", "list", "code"]);
-    expect(blocks[3]).toEqual({ kind: "code", text: "code <b>" });
+    expect(blocks[3]).toEqual({ kind: "code", text: "code <b>", lang: "" });
   });
 
   it("handles empty input and unterminated fences without hanging", () => {
     expect(parseMarkdown("")).toEqual([]);
-    expect(parseMarkdown("```\nabc")).toEqual([{ kind: "code", text: "abc" }]);
+    expect(parseMarkdown("```\nabc")).toEqual([{ kind: "code", text: "abc", lang: "" }]);
   });
 });
