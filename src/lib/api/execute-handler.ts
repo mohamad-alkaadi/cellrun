@@ -15,6 +15,7 @@ function scrubResult(result: RunResult): RunResult {
     stdout: scrubPaths(result.stdout),
     stderr: scrubPaths(result.stderr),
     generatedSource: scrubPaths(result.generatedSource),
+    ...(result.cellOutputs ? { cellOutputs: result.cellOutputs.map(scrubPaths) } : {}),
   };
 }
 

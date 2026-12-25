@@ -1,7 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { buildCppSource } from "./cpp-source";
+import { buildCppBuilt } from "./cpp-source";
 import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
+import { runPlanned } from "./markers";
 import { outputName } from "./platform";
 import { spawnLimited, withTempDir } from "./sandbox";
 import type { LanguageRunner, RunResult } from "./types";
@@ -24,7 +25,6 @@ export const cppRunner: LanguageRunner = {
   language: "cpp",
   async run({ cellsUpToN }) {
     const startedAt = Date.now();
-    const source = buildCppSource(cellsUpToN);
-    return withTempDir((dir) => compileAndRun(dir, source, startedAt));
+    return runPlanned(cellsUpToN, buildCppBuilt, (source) => withTempDir((dir) => compileAndRun(dir, source, startedAt)));
   },
 };

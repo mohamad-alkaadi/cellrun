@@ -24,4 +24,6 @@ export type NotebookDoc = Pick<Notebook, "language" | "cells">;
 export interface CellOutput {
   result?: RunResult;
   error?: string;
+  /** Status line shown above the output, e.g. "Not run: execution stopped in cell 2". */
+  note?: string;
 }

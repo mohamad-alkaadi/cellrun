@@ -1,8 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BARRIER_FILES, buildCsproj, NUGET_CONFIG, parseBuildErrors } from "./csharp-project";
-import { buildCSharpSource } from "./csharp-source";
+import { buildCSharpBuilt } from "./csharp-source";
 import { RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
+import { runPlanned } from "./markers";
 import { spawnLimited, withTempDir } from "./sandbox";
 import { detectDotnetTfm } from "./toolchain";
 import type { LanguageRunner, RunResult } from "./types";
@@ -66,7 +67,6 @@ export const csharpRunner: LanguageRunner = {
   language: "csharp",
   async run({ cellsUpToN }) {
     const startedAt = Date.now();
-    const source = buildCSharpSource(cellsUpToN);
-    return withTempDir((dir) => buildAndRun(dir, source, startedAt));
+    return runPlanned(cellsUpToN, buildCSharpBuilt, (source) => withTempDir((dir) => buildAndRun(dir, source, startedAt)));
   },
 };

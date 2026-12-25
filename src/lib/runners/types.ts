@@ -16,6 +16,16 @@ export interface RunResult {
   exitCode: number;
   generatedSource: string;
   executionTimeMs: number;
+  /**
+   * Stdout of each cell (same order as `cellsUpToN`), present when the program actually ran.
+   * A cell that only declares things maps to "".
+   */
+  cellOutputs?: string[];
+  /**
+   * Index of the cell execution ended in, set only when the run stopped early or failed
+   * (non-zero exit, crash, timeout, early exit). Later cells were not reached.
+   */
+  stoppedAt?: number;
 }
 
 /** Contract every language adapter implements. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { isSuccess, runCellById } from "@/lib/api/run-cell";
+import { isSuccess, runCellsByIds } from "@/lib/api/run-cell";
 import type { CellOutput } from "@/lib/notebook/types";
 import { codeIdsInScope } from "@/lib/shortcuts/run-range";
 import { missingMessage } from "@/lib/toolchains/status";
@@ -35,25 +35,23 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
   const [showSource, setShowSource] = useState(false);
   const [hiddenOutputs, setHiddenOutputs] = useState<Record<string, boolean>>({});
 
-  const runCell = async (id: string): Promise<boolean> => {
-    if (busyId) return false;
+  const runTargets = async (ids: string[]): Promise<boolean> => {
+    const last = ids[ids.length - 1];
+    if (busyId || !last) return false;
     if (!isAvailable(language)) {
-      setOutputs((prev) => ({ ...prev, [id]: { error: missingMessage(language) } }));
+      setOutputs((prev) => ({ ...prev, [last]: { error: missingMessage(language) } }));
       return false;
     }
-    setBusyId(id);
-    const output = await runCellById(language, cells, id);
-    setOutputs((prev) => ({ ...prev, [id]: output }));
+    setBusyId(last);
+    const routed = await runCellsByIds(language, cells, ids);
+    setOutputs((prev) => ({ ...prev, ...routed }));
     setBusyId(null);
-    return isSuccess(output);
+    return isSuccess(routed[last]);
   };
-
-  const runIds = async (ids: string[]) => {
-    for (const id of ids) if (!(await runCell(id))) break;
-  };
-  const runAll = () => runIds(codeIdsInScope(cells, null, "all"));
-  const runBefore = (id: string) => runIds(codeIdsInScope(cells, id, "before"));
-  const runAfter = (id: string) => runIds(codeIdsInScope(cells, id, "after"));
+  const runCell = (id: string) => runTargets([id]);
+  const runAll = async () => void (await runTargets(codeIdsInScope(cells, null, "all")));
+  const runBefore = async (id: string) => void (await runTargets(codeIdsInScope(cells, id, "before")));
+  const runAfter = async (id: string) => void (await runTargets(codeIdsInScope(cells, id, "after")));
 
   const runAndInsertBelow = (id: string): string => {
     const newId = addCell("code", id);

@@ -18,6 +18,10 @@ export default function OutputPanel({ cellId }: { cellId: string }) {
       <p className={`font-mono text-xs font-bold tabular ${EXIT_TONE[cellStatus(output, false)]}`}>
         exit code {result.exitCode} · {result.executionTimeMs} ms
       </p>
+      {output.note && <p role="note" className="font-mono text-xs text-warn">{output.note}</p>}
+      {!result.stdout && !result.stderr && !output.note && result.exitCode === 0 && (
+        <p className="font-mono text-xs text-graphite">No output (compiled OK)</p>
+      )}
       {result.stdout && (
         <pre aria-label="stdout" className="max-h-80 overflow-auto whitespace-pre-wrap break-words font-mono text-[13px] leading-relaxed text-ink">{result.stdout}</pre>
       )}

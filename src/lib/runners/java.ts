@@ -1,7 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
 import { cleanJavaOutput } from "./java-output";
-import { buildJavaSource } from "./java-source";
+import { buildJavaBuilt } from "./java-source";
+import { runPlanned } from "./markers";
 import { spawnLimited, withTempDir, type ProcResult } from "./sandbox";
 import { detectJdkVersion } from "./toolchain";
 import type { LanguageRunner, RunResult } from "./types";
@@ -51,7 +52,6 @@ export const javaRunner: LanguageRunner = {
   language: "java",
   async run({ cellsUpToN }) {
     const startedAt = Date.now();
-    const source = buildJavaSource(cellsUpToN);
-    return withTempDir((dir) => compileAndRun(dir, source, startedAt));
+    return runPlanned(cellsUpToN, buildJavaBuilt, (source) => withTempDir((dir) => compileAndRun(dir, source, startedAt)));
   },
 };

@@ -24,19 +24,19 @@ function setup(count = 3) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("range execution", () => {
-  it("runBefore runs only code cells strictly before the cell", async () => {
+  it("runBefore runs the code cells strictly before the cell in one request and fills each box", async () => {
     const fetchMock = mockExecute();
     const { result } = setup();
     await act(() => result.current.ex.runBefore(result.current.nb.cells[2].id));
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(Object.keys(result.current.ex.outputs)).toEqual([result.current.nb.cells[0].id, result.current.nb.cells[1].id]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(Object.keys(result.current.ex.outputs)).toEqual([result.current.nb.cells[1].id]);
   });
 
-  it("runAfter runs the cell and every code cell after it", async () => {
+  it("runAfter covers the cell and every code cell after it in one request", async () => {
     const fetchMock = mockExecute();
     const { result } = setup();
     await act(() => result.current.ex.runAfter(result.current.nb.cells[1].id));
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.current.ex.outputs[result.current.nb.cells[0].id]).toBeUndefined();
   });
 

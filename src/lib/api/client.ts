@@ -8,7 +8,9 @@ function isRunResult(value: unknown): value is RunResult {
     typeof v === "object" && v !== null &&
     typeof v.stdout === "string" && typeof v.stderr === "string" &&
     typeof v.exitCode === "number" && typeof v.generatedSource === "string" &&
-    typeof v.executionTimeMs === "number"
+    typeof v.executionTimeMs === "number" &&
+    (v.cellOutputs === undefined || (Array.isArray(v.cellOutputs) && v.cellOutputs.every((o) => typeof o === "string"))) &&
+    (v.stoppedAt === undefined || typeof v.stoppedAt === "number")
   );
 }
 

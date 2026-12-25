@@ -1,7 +1,8 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
-import { buildJsSource } from "./js-source";
+import { buildJsBuilt } from "./js-source";
+import { runPlanned } from "./markers";
 import { spawnLimited, withTempDir } from "./sandbox";
 import { detectNodeVersion } from "./toolchain";
 import { stripsTypesByDefault } from "./toolchain-parse";
@@ -36,10 +37,11 @@ export function makeNodeRunner(language: Extract<Language, "javascript" | "types
     language,
     async run({ cellsUpToN }) {
       const startedAt = Date.now();
-      const source = buildJsSource(cellsUpToN);
       const unsupported = await typeStrippingError(language);
-      if (unsupported) return toRunResult({ stdout: "", stderr: unsupported, exitCode: 1 }, source, startedAt);
-      return withTempDir((dir) => execute(dir, FILE_NAMES[language], source, startedAt));
+      return runPlanned(cellsUpToN, buildJsBuilt, async (source) => {
+        if (unsupported) return toRunResult({ stdout: "", stderr: unsupported, exitCode: 1 }, source, startedAt);
+        return withTempDir((dir) => execute(dir, FILE_NAMES[language], source, startedAt));
+      });
     },
   };
 }

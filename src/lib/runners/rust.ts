@@ -2,7 +2,8 @@ import { writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
-import { buildRustSource } from "./rust-source";
+import { runPlanned } from "./markers";
+import { buildRustBuilt } from "./rust-source";
 import { outputName } from "./platform";
 import { spawnLimited, withTempDir } from "./sandbox";
 import { detectRustEdition } from "./toolchain";
@@ -39,7 +40,6 @@ export const rustRunner: LanguageRunner = {
   language: "rust",
   async run({ cellsUpToN }) {
     const startedAt = Date.now();
-    const source = buildRustSource(cellsUpToN);
-    return withTempDir((dir) => compileAndRun(dir, source, startedAt));
+    return runPlanned(cellsUpToN, buildRustBuilt, (source) => withTempDir((dir) => compileAndRun(dir, source, startedAt)));
   },
 };

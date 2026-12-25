@@ -2,22 +2,35 @@ import { codeSourcesUpTo } from "../notebook/cells";
 import type { Cell, CellOutput } from "../notebook/types";
 import type { Language } from "../runners/types";
 import { executeCells } from "./client";
+import { routeOutputs } from "./route-output";
 
 /**
- * Runs cells 1..N (code only) up to the target cell and captures any error.
+ * Runs the code cells up to the last target once and routes each cell's own stdout to its output box.
+ * @param language - Selected language.
+ * @param cells - All notebook cells.
+ * @param targets - Cells to update, in notebook order (a single id for a plain Run).
+ * @returns Output per target id; never throws.
+ */
+export async function runCellsByIds(language: Language, cells: Cell[], targets: string[]): Promise<Record<string, CellOutput>> {
+  const last = targets[targets.length - 1];
+  const sources = codeSourcesUpTo(cells, last);
+  if (sources.length === 0) return { [last]: { error: "Nothing to run." } };
+  try {
+    return routeOutputs(await executeCells(language, sources), cells, targets);
+  } catch (error) {
+    return { [last]: { error: error instanceof Error ? error.message : "Request failed." } };
+  }
+}
+
+/**
+ * Runs cells 1..N (code only) up to the target cell and returns the target's own output.
  * @param language - Selected language.
  * @param cells - All notebook cells.
  * @param id - Id of the target cell.
  * @returns Output for the target cell; never throws.
  */
 export async function runCellById(language: Language, cells: Cell[], id: string): Promise<CellOutput> {
-  const sources = codeSourcesUpTo(cells, id);
-  if (sources.length === 0) return { error: "Nothing to run." };
-  try {
-    return { result: await executeCells(language, sources) };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Request failed." };
-  }
+  return (await runCellsByIds(language, cells, [id]))[id];
 }
 
 /**

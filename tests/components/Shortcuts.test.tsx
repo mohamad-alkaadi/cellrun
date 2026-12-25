@@ -80,11 +80,11 @@ describe("run shortcuts", () => {
     await userEvent.click(screen.getByRole("button", { name: "+ Code" }));
     await userEvent.click(editors()[1]);
     await userEvent.keyboard("{Control>}{F9}{/Control}");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     await userEvent.keyboard("{Control>}{F8}{/Control}");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await userEvent.keyboard("{Control>}{F10}{/Control}");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
   });
 });
 

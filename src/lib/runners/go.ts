@@ -2,7 +2,8 @@ import { lstat, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { COMPILE_TIMEOUT_MS, RUN_TIMEOUT_MS, normalizeProc, toRunResult } from "./finalize";
-import { buildGoSource } from "./go-source";
+import { buildGoBuilt } from "./go-source";
+import { runPlanned } from "./markers";
 import { isTrustedDir, outputName } from "./platform";
 import { spawnLimited, withTempDir } from "./sandbox";
 import { detectGoDirective } from "./toolchain";
@@ -73,7 +74,6 @@ export const goRunner: LanguageRunner = {
   language: "go",
   async run({ cellsUpToN }) {
     const startedAt = Date.now();
-    const source = buildGoSource(cellsUpToN);
-    return withTempDir((dir) => buildAndRun(dir, source, startedAt));
+    return runPlanned(cellsUpToN, buildGoBuilt, (source) => withTempDir((dir) => buildAndRun(dir, source, startedAt)));
   },
 };
